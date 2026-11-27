@@ -6,8 +6,10 @@ module clock_counter #(
 	input resetn;
 	input enable;
 	
-	output wire rollover = (Q == 0);
+	
 	output reg [bits-1:0] Q;
+	output wire rollover;
+	assign rollover = (Q == 0);
 	
 	always @(posedge CLK) begin
 		if (~resetn)
