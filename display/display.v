@@ -115,11 +115,11 @@ module display #(
        case (y_Q)
            A:  if (game_end & enable_1Hz) Y_D <= E;  // goes back to main page when game ended
                else Y_D <= B;     			// see if note 1 wants to be drawn
-           B:  if (req_1) Y_D <= B;       
+           B:  if (req_1) Y_D <= B;
                else Y_D <= C;					// if note 1 isn't requesting, check note 2
-           C:  if (req_2) Y_D <= C;       
+           C:  if (req_2) Y_D <= C;
                else Y_D <= D;					// if note 2 isn't requesting, check the line	
-           D:  if (req_line) Y_D <= D;    
+           D:  if (req_line) Y_D <= D;
                else Y_D <= A;					// go back to playing state
            E:  if (switch_page) Y_D <= A; // see if user want to start playing
                else Y_D <= E;

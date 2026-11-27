@@ -127,34 +127,35 @@ module note #(
 	/* --- VGA control based on state --- */
     always @ (*) begin
 	     // default assignments
-        Lx = 1'b0;  Ly  = 1'b0;
-		  Lxc = 1'b0; Lyc = 1'b0;
-		  Exc = 1'b0; Eyc = 1'b0; 
-        erase = 1'b0; write = 1'b0; Ey = 1'b0; req = 1'b0;
+        Lx =  0; Ly  = 0;
+		  Lxc = 0; Lyc = 0;
+		  Exc = 0; Eyc = 0;
+        erase = 0; write = 0;
+		  Ey = 0; req = 0;
         case (y_Q)
-            A:  begin Lx = 1'b1; Ly = 1'b1; Lxc = 1'b1; Lyc = 1'b1; end // initialization
+            A:  begin Lx = 1; Ly = 1; Lxc = 1; Lyc = 1; end // initialization
 
-            B:  begin Exc = 1'b1; write = 1'b1; end   // color a pixel, incr XC
-            C:  begin Lxc = 1'b1; Eyc = 1'b1; end     // reload XC, incr YC
+            B:  begin Exc = 1; write = 1; end   // color a pixel, increment XC
+            C:  begin Lxc = 1; Eyc = 1; end     // reload XC, increment YC at end of row
 
-            D:  begin req = 1'b1; Lyc = 1'b1; end // load YC, request a drawing cycle
+            D:  begin req = 1; Lyc = 1; end // load YC, request a drawing cycle
 
             // erase the object
-            E:  begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
-            F:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
+            E:  begin req = 1; Exc = 1; erase = 1; write = 1; end // erase a pixel, increment XC
+            F:  begin req = 1; Lxc = 1; Eyc = 1; end					// reload XC, increment YC at end of row
 
             // move the object
-            G:  begin req = 1'b1; Ey = 1'b1; Lyc = 1'b1; end
+            G:  begin req = 1; Ey = 1; Lyc = 1; Lxc = 1; end
 
             // draw the object
-            H:  begin req = 1'b1; Exc = 1'b1; write = 1'b1; end
-            I:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
-            J:  Lyc = 1'b1; // reload YC, and release the request
+            H:  begin req = 1; Exc = 1; write = 1; end
+            I:  begin req = 1; Lxc = 1; Eyc = 1; end
+            J:  begin Lyc = 1; end // reload YC, and release the request
 
-            K: begin req = 1'b1; Lyc = 1'b1; Ly = 1'b1; Lx = 1'b1; end
+            K:  begin req = 1; Lyc = 1; Ly = 1; Lx = 1; end
 
-            L: begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
-            M: begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
+            L:  begin req = 1; Exc = 1; erase = 1; write = 1; end
+            M:  begin req = 1; Lxc = 1; Eyc = 1; end
         endcase
     end
 

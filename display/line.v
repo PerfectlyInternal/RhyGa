@@ -17,8 +17,7 @@ module line #(
 
     // state codes
 	parameter A = 4'b0000, B = 4'b0001, C = 4'b0010, D = 4'b0011,
-				 E = 4'b0100, F = 4'b0101, G = 4'b0110, H = 4'b0111,
-             I = 4'b1000, J = 4'b1001;
+				 E = 4'b0100, F = 4'b0101, G = 4'b0110;
 
    input  wire Resetn, Clock;
    input  wire gnt;  // set to 1 when this note is selected for VGA display
@@ -59,17 +58,17 @@ module line #(
 
    always @ (*)
         case (y_Q)
-            A:  Y_D = B;                        // initialize counters, registers
+            A:  Y_D = B;                  // initialize counters, registers
 
-            B:  if (XC != 320-1) Y_D = B;      // initial draw, done once
+            B:  if (XC != 320-1) Y_D = B; // initial draw, done once
                 else Y_D = C;
             C:  if (YC != 4-1) Y_D = B;
                 else Y_D = D;
 
-            D:  if (!gnt) Y_D = D;      // wait for the grant
+            D:  if (!gnt) Y_D = D;        // wait for the grant
                 else Y_D = E;
 
-            E:  if (XC != 320-1) Y_D = F;      // draw object
+            E:  if (XC != 320-1) Y_D = F; // draw object
                 else Y_D = E;
             F:  if (YC != 4-1) Y_D = F;
                 else Y_D = G;
@@ -85,18 +84,17 @@ module line #(
 		  Exc = 0; Eyc = 0;
 		  write = 0; req = 0;
         case (y_Q)
-            A:  begin Lxc = 1; Lyc = 1; end   // initialization
+            A:  begin Lxc = 1; Lyc = 1; end   // initialization, load zeros
 
-            B:  begin Exc = 1; write = 1; end // color a pixel, incr XC
-            C:  begin Lxc = 1; Eyc = 1; end   // reload XC, incr YC
+            B:  begin Exc = 1; write = 1; end // color a pixel, increment XC
+            C:  begin Lxc = 1; Eyc = 1; end   // reload XC, increment YC at end of row
 
-            D:  begin req = 1; Lyc = 1; end   // load YC, request a drawing cycle
+            D:  begin req = 1; Lxc = 1; Lyc = 1; end   // load XC and YC, request a drawing cycle
 
-            // draw the object
-            E:  begin req = 1; Exc = 1; write = 1; end
-            F:  begin req = 1; Lxc = 1; Eyc = 1; end
+            E:  begin req = 1; Exc = 1; write = 1; end // color a pixel, increment XC
+            F:  begin req = 1; Lxc = 1; Eyc = 1; end   // reload XC, increment YC at end of row
 
-            G:  Lyc = 1; // reload YC, and release the request
+            G:  begin Lxc = 1; Lyc = 1; end // reload XC and YC, and release the request
         endcase
     end
 
