@@ -12,20 +12,17 @@ gets the first note to fall; when SW[0] is OFF, clicking KEY2 gets the second no
 */
 
 
-module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VGA_B,
-                VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
-    
+module display #(
    // Specify VGA resolution.
-   parameter RESOLUTION = "320x240"; // "640x480" "320x240" "160x120"
-
+   parameter RESOLUTION = "320x240", // "640x480" "320x240" "160x120"
    // default color depth. Specify a color in top.v
-   parameter COLOR_DEPTH = 9; // 9 6 3
-
+   parameter COLOR_DEPTH = 9, // 9 6 3
    // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
-   parameter nX = 9;
+   parameter nX = 9,
    // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
-   parameter nY = 8;
-
+   parameter nY = 8
+) (CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
+    
    // FSM: manage grants for objects
    parameter A = 3'b000, B = 3'b001, C = 3'b010, D = 3'b011, E = 3'b100;
 
@@ -34,14 +31,10 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
    input [3:0] KEY;
    output [9:0] LEDR;
    output [6:0] HEX3, HEX2, HEX1, HEX0;
-   output [7:0] VGA_R;
-   output [7:0] VGA_G;
-   output [7:0] VGA_B;
-   output VGA_HS;
-   output VGA_VS;
-   output VGA_BLANK_N;
-   output VGA_SYNC_N;
-   output VGA_CLK;    
+   output [7:0] VGA_R, VGA_G, VGA_B;
+   output VGA_HS, VGA_VS;
+   output VGA_BLANK_N, VGA_SYNC_N;
+   output VGA_CLK;
 
    parameter X_size = 9'd320, Y_size = 9'd240;
 
@@ -63,8 +56,8 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
    reg MUX_write;
    wire req_line, req_1, req_2;
    reg gnt_line, gnt_1, gnt_2;
-   reg go_1, go_2; // start falling the note, controlled by rhythm counter
-   reg [1:0] y_Q, Y_D;             // FSM
+   wire go_1, go_2; // start falling the note, controlled by rhythm counter
+   reg [2:0] y_Q, Y_D;             // FSM
 
    wire game_end = SW[1]; // placeholder, link to rhythm logic afterwards
 
@@ -73,6 +66,8 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
 
    wire [15:0] score;
 	wire [15:0] the_score;
+	
+	assign LEDR[2:0] = y_Q;
 
    // keys
    /*
@@ -81,13 +76,12 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
    KEY2: placeholder for go_1 and go_2.
    KEY3: placeholder for catching the note, replace by keyboard afterwards
    */
-   assign Resetn = KEY[0];
+   wire Resetn = KEY[0];
    wire switch_page, go, catch_action;
 
    sync S1 (~KEY[1], Resetn, CLOCK_50, switch_page);
    sync S2 (~KEY[2], Resetn, CLOCK_50, go);
    sync S3 (~KEY[3], Resetn, CLOCK_50, catch_action);
-
 
    // slow counter used to jump back to main page
    reg [25:0] second_counter;
@@ -102,8 +96,8 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
            second_counter <= second_counter - 1;
 
    // testbench
-//   assign go_1 = go & SW[0];
-//   assign go_2 = go & !SW[0];
+   assign go_1 = go & SW[0];
+   assign go_2 = go & !SW[0];
 
    assign caught_1 = (catch_action & ( line_y - N1_y <= 30 | N1_y - line_y <= 30)) ? 1 : 0;
    assign caught_2 = (catch_action & ( line_y - N2_y <= 30 | N2_y - line_y <= 30)) ? 1 : 0;
@@ -113,7 +107,7 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
 
    // track the score
    assign the_score = (caught_1 | caught_2) ? 50 : 0; // if caught then score + 50
-   regn add_score (score + the_score, Resetn, caught_1 | caught_2, Clock, score);
+   regn add_score (score + the_score, Resetn, caught_1 | caught_2, CLOCK_50, score);
 
    assign reset_ani_1 = (caught_1 | hit_1) ? 1 : 0;
    assign reset_ani_2 = (caught_2 | hit_2) ? 1 : 0;
@@ -136,7 +130,7 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
                else Y_D = A;
            D:  if (req_line) Y_D = D;      // wait for line drawing cycle
                else Y_D = A;
-           E:  if (switch_page) Y_D = A;   // see if uer want to start playing
+           E:  if (switch_page) Y_D = A;   // see if user want to start playing
                else Y_D = E;
            default:  Y_D = A;
        endcase
@@ -191,7 +185,7 @@ module display(CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VG
        defparam N2.COLOR_DEPTH = COLOR_DEPTH;
 
    // display score
-   hex7seg H3 (score[15:12], HEX3);
+   hex7seg H3 (/*score[15:12]*/y_Q, HEX3);
    hex7seg H2 (score[11:8], HEX2);
    hex7seg H1 (score[7:4], HEX1);
    hex7seg H0 (score[3:0], HEX0);

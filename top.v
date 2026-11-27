@@ -95,7 +95,7 @@ synthesizer synthesizer (
 	.reset			(reset),
 	.enable			(enable),
 
-	.AUD_ADCDAT		(AUD_ADCAT),
+	.AUD_ADCDAT		(AUD_ADCDAT),
 
 	// Bidirectionals
 	.AUD_BCLK		(AUD_BCLK),
