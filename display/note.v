@@ -47,9 +47,9 @@ module note #(
 	reg Exc = 0, Eyc = 0;
 
 	/* --- Timing --- */
-   wire [25:0] slow_counter;
+   wire [26:0] slow_counter;
    wire sync;
-	clock_counter #(.bits(25), .n(updateSpeed)) CC1 (Clock, Resetn, 'b1, sync, slow_counter);
+	clock_counter #(.bits(26), .n(updateSpeed)) CC1 (Clock, Resetn, 'b1, sync, slow_counter);
 
 	/* --- FSM state --- */
    reg erase = 0;      // erase is used to erase the object.
@@ -58,7 +58,7 @@ module note #(
 
 	/* --- Moving position --- */
    // note x location never changes
-   wire Ydir = 1'b1; // note always falls (moves +y)
+   wire Ydir = 1; // note always falls (moves +y)
 
 	/*								    Ld, Clock, Resetn, En,   Load, Up/Dn, Out */
 	UpDn_count #(.bits(nX)) U1 (X0, Clock, Resetn, 1'b0, Lx,   1'b0, X);
@@ -67,10 +67,10 @@ module note #(
    UpDn_count #(.bits(nY)) U4 (0,  Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
 
 	/* --- Drawing outputs --- */
-   assign VGA_x = X0 + XC;                          // pixel x coordinate
-   assign VGA_y = Y0 + YC;                          // pixel y coordinate
-   assign VGA_color = erase == 0 ? color : ALT;     // pixel color to draw/erase
-   assign VGA_write = write;                       // pixel write control
+   assign VGA_x = X0 + XC;                      // pixel x coordinate
+   assign VGA_y = Y0 + YC;                      // pixel y coordinate
+   assign VGA_color = erase == 0 ? color : ALT; // pixel color to draw/erase
+   assign VGA_write = write;                    // pixel write control
 
    // FSM Algorithm:
    // 1. draw object
@@ -119,9 +119,7 @@ module note #(
             default: Y_D <= A;
         endcase
 
-    always @ (*)
-    begin
-
+    always @ (*) begin
         case (y_Q)
             A:  begin Lx <= 1'b1; Ly <= 1'b1; Lxc <= 1'b1; Lyc <= 1'b1; end // initialization
 
