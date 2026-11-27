@@ -36,15 +36,18 @@ module note #(
    output wire VGA_write;                      // control output to write a pixel
 
 	/* --- Position tracking --- */
-	wire [nX-1:0] X, X0, XC; // used to traverse the note's width
-	wire [nY-1:0] Y, Y0, YC; // used to traverse the note's height
+	// X, Y   -> Current position
+	// X0, Y0 -> Starting position
+	// XC, YC -> For iterating over the pixels of the note
+	wire [nX-1:0] X, X0, XC;
+	wire [nY-1:0] Y, Y0, YC;
 	assign X0 = X_INIT;
    assign Y0 = Y_INIT;
 	
-   reg Lx = 0,  Ly = 0;  // load and enable signals for the object's 
-	reg          Ey = 0;  // location (x,y) and the counters that traverse 
-	reg Lxc = 0, Lyc = 0; // the object's pixels (XC, YC)
-	reg Exc = 0, Eyc = 0;
+   reg Lx,  Ly;  // load and enable signals for the object's 
+	reg      Ey;  // location (x,y) and the counters that traverse 
+	reg Lxc, Lyc; // the object's pixels (XC, YC)
+	reg Exc, Eyc;
 
 	/* --- Timing --- */
    wire [26:0] slow_counter;
@@ -52,14 +55,15 @@ module note #(
 	clock_counter #(.bits(26), .n(updateSpeed)) CC1 (Clock, Resetn, 'b1, sync, slow_counter);
 
 	/* --- FSM state --- */
-   reg erase = 0;      // erase is used to erase the object.
+   reg erase;      	  // erase is used to erase the object.
    reg [3:0] y_Q, Y_D; // FSM for controlling drawing/erasing of the object
-   reg write = 0;      // used to write to a pixel
+   reg write;      	  // used to write to a pixel
 
 	/* --- Moving position --- */
    // note x location never changes
-   wire Ydir = 1; // note always falls (moves +y)
-
+   // note always falls (moves +y)
+	wire Ydir = 1;
+	
 	/*								    Ld, Clock, Resetn, En,   Load, Up/Dn, Out */
 	UpDn_count #(.bits(nX)) U1 (X0, Clock, Resetn, 0,    Lx,   0,    X);
    UpDn_count #(.bits(nY)) U2 (Y0, Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
@@ -67,8 +71,8 @@ module note #(
    UpDn_count #(.bits(nY)) U4 (0,  Clock, Resetn, Eyc,  Lyc,  1,    YC); // object row counter
 
 	/* --- Drawing outputs --- */
-   assign VGA_x = X0 + XC;                      // pixel x coordinate
-   assign VGA_y = Y0 + YC;                      // pixel y coordinate
+   assign VGA_x = X + XC;                      // pixel x coordinate
+   assign VGA_y = Y + YC;                      // pixel y coordinate
    assign VGA_color = (erase == 0) ? color : ALT; // pixel color to draw/erase
    assign VGA_write = write;                    // pixel write control
 
@@ -122,30 +126,35 @@ module note #(
 
 	/* --- VGA control based on state --- */
     always @ (*) begin
+	     // default assignments
+        Lx = 1'b0;  Ly  = 1'b0;
+		  Lxc = 1'b0; Lyc = 1'b0;
+		  Exc = 1'b0; Eyc = 1'b0; 
+        erase = 1'b0; write = 1'b0; Ey = 1'b0; req = 1'b0;
         case (y_Q)
-            A:  begin Lx <= 1'b1; Ly <= 1'b1; Lxc <= 1'b1; Lyc <= 1'b1; end // initialization
+            A:  begin Lx = 1'b1; Ly = 1'b1; Lxc = 1'b1; Lyc = 1'b1; end // initialization
 
-            B:  begin Exc <= 1'b1; write <= 1'b1; end   // color a pixel, incr XC
-            C:  begin Lxc <= 1'b1; Eyc <= 1'b1; end     // reload XC, incr YC
+            B:  begin Exc = 1'b1; write = 1'b1; end   // color a pixel, incr XC
+            C:  begin Lxc = 1'b1; Eyc = 1'b1; end     // reload XC, incr YC
 
-            D:  begin req <= 1'b1; Lyc <= 1'b1; end // load YC, request a drawing cycle
+            D:  begin req = 1'b1; Lyc = 1'b1; end // load YC, request a drawing cycle
 
             // erase the object
-            E:  begin req <= 1'b1; Exc <= 1'b1; erase <= 1'b1; write <= 1'b1; end
-            F:  begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
+            E:  begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
+            F:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
 
             // move the object
-            G:  begin req <= 1'b1; Ey <= 1'b1; Lyc <= 1'b1; end
+            G:  begin req = 1'b1; Ey = 1'b1; Lyc = 1'b1; end
 
             // draw the object
-            H:  begin req <= 1'b1; Exc <= 1'b1; write <= 1'b1; end
-            I:  begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
-            J:  Lyc <= 1'b1; // reload YC, and release the request
+            H:  begin req = 1'b1; Exc = 1'b1; write = 1'b1; end
+            I:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
+            J:  Lyc = 1'b1; // reload YC, and release the request
 
-            K: begin req <= 1'b1; Lyc <= 1'b1; Ly <= 1'b1; Lx <= 1'b1; end
+            K: begin req = 1'b1; Lyc = 1'b1; Ly = 1'b1; Lx = 1'b1; end
 
-            L: begin req <= 1'b1; Exc <= 1'b1; erase <= 1'b1; write <= 1'b1; end
-            M: begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
+            L: begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
+            M: begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
         endcase
     end
 

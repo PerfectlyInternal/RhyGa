@@ -53,9 +53,9 @@ module display #(
 	reg  [nY-1:0] MUX_y;
    wire [COLOR_DEPTH-1:0] line_color, N1_color, N2_color;
 	reg  [COLOR_DEPTH-1:0] MUX_color;
-   reg  MUX_write = 0;
+   reg  MUX_write;
    wire req_line, req_1, req_2;
-   reg  gnt_line = 0, gnt_1 = 0, gnt_2 = 0;
+   reg  gnt_line, gnt_1, gnt_2;
    wire go_1, go_2; // start falling the note, controlled by rhythm counter
    reg  [2:0] y_Q, Y_D;             // FSM
 
@@ -131,14 +131,19 @@ module display #(
    // FSM outputs to drive the VGA display from note1, note2, or line
    always @ (*)
    begin
+	    // default assignments
+       gnt_line = 1'b0; gnt_1 = 1'b0; gnt_2 = 1'b0;
+		 MUX_write = 1'b0;
+       MUX_x = N1_x; MUX_y = N1_y;
+		 MUX_color = N1_color;
        case (y_Q)
            A:  ;
-           B:  begin gnt_1 <= 1'b1; MUX_write <= N1_write; 
-                     MUX_x <= N1_x; MUX_y <= N1_y; MUX_color <= N1_color; end
-           C:  begin gnt_2 <= 1'b1; MUX_write <= N2_write; 
-                     MUX_x <= N2_x; MUX_y <= N2_y; MUX_color <= N2_color; end
-           D:  begin gnt_line <= 1'b1; MUX_write <= line_write;
-                       MUX_x <= line_x; MUX_y <= line_y; MUX_color <= line_color; end
+           B:  begin gnt_1 = 1'b1; MUX_write = N1_write; 
+                     MUX_x = N1_x; MUX_y = N1_y; MUX_color = N1_color; end
+           C:  begin gnt_2 = 1'b1; MUX_write = N2_write; 
+                     MUX_x = N2_x; MUX_y = N2_y; MUX_color = N2_color; end
+           D:  begin gnt_line = 1'b1; MUX_write = line_write;
+                       MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
            E:  ;
        endcase
    end
