@@ -43,10 +43,8 @@ module line #(
     assign X = X_INIT;
     assign Y = Y_INIT;
 
-    UpDn_count U3 ({nX{1'd0}}, Clock, Resetn, Exc, Lxc, 1'b1, XC); // line column counter
-        defparam U3.n = nX;
-    UpDn_count U4 ({nY{1'd0}}, Clock, Resetn, Eyc, Lyc, 1'b1, YC); // line row counter
-        defparam U4.n = nY;
+    UpDn_count #(.bits(nX)) U3 (0, Clock, Resetn, Exc, Lxc, 1'b1, XC); // line column counter
+    UpDn_count #(.bits(nY)) U4 (0, Clock, Resetn, Eyc, Lyc, 1'b1, YC); // line row counter
 
     assign VGA_x = X + XC;                          // pixel x coordinate
     assign VGA_y = Y + YC;                          // pixel y coordinate
