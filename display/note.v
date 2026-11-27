@@ -61,10 +61,10 @@ module note #(
    wire Ydir = 1; // note always falls (moves +y)
 
 	/*								    Ld, Clock, Resetn, En,   Load, Up/Dn, Out */
-	UpDn_count #(.bits(nX)) U1 (X0, Clock, Resetn, 1'b0, Lx,   1'b0, X);
+	UpDn_count #(.bits(nX)) U1 (X0, Clock, Resetn, 0,    Lx,   0,    X);
    UpDn_count #(.bits(nY)) U2 (Y0, Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
-   UpDn_count #(.bits(nX)) U3 (0,  Clock, Resetn, Exc,  Lxc,  1'b1, XC); // object column counter
-   UpDn_count #(.bits(nY)) U4 (0,  Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
+   UpDn_count #(.bits(nX)) U3 (0,  Clock, Resetn, Exc,  Lxc,  1,    XC); // object column counter
+   UpDn_count #(.bits(nY)) U4 (0,  Clock, Resetn, Eyc,  Lyc,  1,    YC); // object row counter
 
 	/* --- Drawing outputs --- */
    assign VGA_x = X0 + XC;                      // pixel x coordinate
