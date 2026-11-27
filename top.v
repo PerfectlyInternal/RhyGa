@@ -12,6 +12,9 @@ module top(
 	AUD_DACLRCK,
 
 	FPGA_I2C_SDAT,
+	
+	PS2_CLK,
+ 	PS2_DAT,
 
 	// Outputs
 	AUD_XCK,
@@ -39,6 +42,9 @@ inout 		AUD_DACLRCK;
 
 inout 		FPGA_I2C_SDAT;
 
+inout		PS2_CLK;
+inout		PS2_DAT;
+
 // Outputs
 output		AUD_XCK;
 output		AUD_DACDAT;
@@ -50,6 +56,17 @@ output [9:0] LEDR;
 /*****************************************************************************
  *                              Internal Modules                             *
  *****************************************************************************/
+ 
+keyboard keyboard (
+	.CLOCK_50		(CLOCK_50),
+	.reset			(~KEY[0]),
+	
+	.PS2_CLK			(PS2_CLK),
+ 	.PS2_DAT			(PS2_DAT),
+	
+	.keys_pressed	(LEDR[9])
+);
+
 synthesizer synthesizer (
 	// Inputs
 	.CLOCK_50		(CLOCK_50),
@@ -71,7 +88,8 @@ synthesizer synthesizer (
 
 	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK),
 	
-	.LEDR				(LEDR)
+	.LEDR				()
 );
+
 
 endmodule
