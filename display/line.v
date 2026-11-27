@@ -63,7 +63,7 @@ module line #(
 
             B:  if (XC != 320-1) Y_D = B;      // initial draw, done once
                 else Y_D = C;
-            C:  if (YC != YDIM-1) Y_D = B;
+            C:  if (YC != 4-1) Y_D = B;
                 else Y_D = D;
 
             D:  if (!gnt) Y_D = D;      // wait for the grant
@@ -71,7 +71,7 @@ module line #(
 
             E:  if (XC != 320-1) Y_D = F;      // draw object
                 else Y_D = E;
-            F:  if (YC != YDIM-1) Y_D = F;
+            F:  if (YC != 4-1) Y_D = F;
                 else Y_D = G;
             G:  Y_D = D;
             

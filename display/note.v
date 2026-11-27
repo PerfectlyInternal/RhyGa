@@ -13,7 +13,7 @@ module note #(
 	 // default location of the line 
     parameter Y_INIT = 9'd0, X_INIT = 9'd130,
 	 // number of 50 MHz cycles between updates
-	 parameter updateSpeed = 26'd25000000
+	 parameter updateSpeed = 26'd1000000
 ) (Resetn, reset_ani, Clock, gnt, go, color, req, VGA_x, VGA_y, VGA_color, VGA_write);
 
     // state codes

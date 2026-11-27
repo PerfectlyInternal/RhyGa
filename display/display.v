@@ -42,7 +42,8 @@ module display #(
    parameter note_width = 8'd60, note_height = 8'd30;
    parameter line_width = X_size, line_height = 8'd4, line_pos = 9'd200;
 
-   parameter [COLOR_DEPTH-1:0] note_color = 9'b000100111; // blue
+   parameter [COLOR_DEPTH-1:0] note1_color = 9'b000100111; // blue
+   parameter [COLOR_DEPTH-1:0] note2_color = 9'b111001000; // red
    parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
    
    reg write, Lxc, Lyc, Exc, Eyc;  // drawing control signals
@@ -113,17 +114,14 @@ module display #(
    always @ (*)
        case (y_Q)
            A:  if (game_end & enable_1Hz) Y_D <= E;  // goes back to main page when game ended
-               else if (req_1) Y_D <= B;     // see if note 1 wants to be drawn
-               else if (req_2) Y_D <= C;     // see if note 2 wants to be drawn
-               else if (req_line) Y_D <= D;  // see if line wants to be drawn
-               else Y_D <= A;
-           B:  if (req_1) Y_D <= B;          // wait for note 1 drawing cycle
-               else Y_D <= A;
-           C:  if (req_2) Y_D <= C;          // wait for note 2 drawing cycle
-               else Y_D <= A;
-           D:  if (req_line) Y_D <= D;      // wait for line drawing cycle
-               else Y_D <= A;
-           E:  if (switch_page) Y_D <= A;   // see if user want to start playing
+               else Y_D <= B;     			// see if note 1 wants to be drawn
+           B:  if (req_1) Y_D <= B;       
+               else Y_D <= C;					// if note 1 isn't requesting, check note 2
+           C:  if (req_2) Y_D <= C;       
+               else Y_D <= D;					// if note 2 isn't requesting, check the line	
+           D:  if (req_line) Y_D <= D;    
+               else Y_D <= A;					// go back to playing state
+           E:  if (switch_page) Y_D <= A; // see if user want to start playing
                else Y_D <= E;
            default:  Y_D <= A;
        endcase
@@ -143,7 +141,7 @@ module display #(
            C:  begin gnt_2 = 1; MUX_write = N2_write; 
                      MUX_x = N2_x; MUX_y = N2_y; MUX_color = N2_color; end
            D:  begin gnt_line = 1; MUX_write = line_write;
-                       MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
+                     MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
            E:  ;
        endcase
    end
@@ -164,21 +162,21 @@ module display #(
        defparam line01.COLOR_DEPTH = COLOR_DEPTH;
 
    // instantiate Note #1
-   note N1 (Resetn, reset_ani_1, CLOCK_50, gnt_1, go_1, note_color, req_1, N1_x, N1_y, N1_color, N1_write);
+   note N1 (Resetn, reset_ani_1, CLOCK_50, gnt_1, go_1, note1_color, req_1, N1_x, N1_y, N1_color, N1_write);
        defparam N1.RESOLUTION = RESOLUTION;
        defparam N1.nX = nX;
        defparam N1.nY = nY;
        defparam N1.COLOR_DEPTH = COLOR_DEPTH;
    
    // instantiate Note #2
-   note N2 (Resetn, reset_ani_2, CLOCK_50, gnt_2, go_2, note_color, req_2, N2_x, N2_y, N2_color, N2_write);
+   note N2 (Resetn, reset_ani_2, CLOCK_50, gnt_2, go_2, note2_color, req_2, N2_x, N2_y, N2_color, N2_write);
        defparam N2.RESOLUTION = RESOLUTION;
        defparam N2.nX = nX;
        defparam N2.nY = nY;
        defparam N2.COLOR_DEPTH = COLOR_DEPTH;
 
    // display score
-   hex7seg H3 (score[15:12], HEX3);
+   hex7seg H3 (/*score[15:12]*/y_Q, HEX3);
    hex7seg H2 (score[11:8],  HEX2);
    hex7seg H1 (score[7:4],   HEX1);
    hex7seg H0 (score[3:0],   HEX0);
@@ -202,4 +200,3 @@ module display #(
 		defparam VGA.RESOLUTION = RESOLUTION;
 		defparam VGA.COLOR_DEPTH = COLOR_DEPTH;
 endmodule
-
