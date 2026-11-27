@@ -36,8 +36,8 @@ module note #(
    output wire VGA_write;                      // control output to write a pixel
 
 	/* --- Position tracking --- */
-	wire [nX-1:0] X, X0, XC;    // used to traverse the note's width
-	wire [nY-1:0] Y, Y0, YC;    // used to traverse the note's height
+	wire [nX-1:0] X, X0, XC; // used to traverse the note's width
+	wire [nY-1:0] Y, Y0, YC; // used to traverse the note's height
 	assign X0 = X_INIT;
    assign Y0 = Y_INIT;
 	
@@ -69,7 +69,7 @@ module note #(
 	/* --- Drawing outputs --- */
    assign VGA_x = X0 + XC;                      // pixel x coordinate
    assign VGA_y = Y0 + YC;                      // pixel y coordinate
-   assign VGA_color = erase == 0 ? color : ALT; // pixel color to draw/erase
+   assign VGA_color = (erase == 0) ? color : ALT; // pixel color to draw/erase
    assign VGA_write = write;                    // pixel write control
 
    // FSM Algorithm:
@@ -81,11 +81,12 @@ module note #(
    // 6. draw object (maintain request)
    // 7. release request, goto 2.
 
+	/* --- State transition logic --- */
    always @ (*)
         case (y_Q)
-            A:  Y_D = B;                        // initialize counters, registers
+            A:  Y_D <= B;                    // initialize counters, registers
 
-            B:  if (XC != XDIM-1) Y_D <= B;      // initial draw, done once
+            B:  if (XC != XDIM-1) Y_D <= B; // initial draw, done once
                 else Y_D <= C;
             C:  if (YC != YDIM-1) Y_D <= B;
                 else Y_D <= D;
@@ -93,7 +94,7 @@ module note #(
             D:  if (!sync | !gnt) Y_D <= D; // wait for note's delay time & grant
                 else Y_D <= E;
 
-            E:  if (XC != XDIM-1) Y_D <= E;      // erase the object
+            E:  if (XC != XDIM-1) Y_D <= E; // erase the object
                 else Y_D <= F;
             F:  if (YC != YDIM-1) Y_D <= E;
                 else Y_D <= G;
@@ -119,6 +120,7 @@ module note #(
             default: Y_D <= A;
         endcase
 
+	/* --- VGA control based on state --- */
     always @ (*) begin
         case (y_Q)
             A:  begin Lx <= 1'b1; Ly <= 1'b1; Lxc <= 1'b1; Lyc <= 1'b1; end // initialization

@@ -11,12 +11,12 @@ module clock_counter #(
 	
 	always @(posedge CLK) begin
 		if (~resetn)
-			Q <= 0;
+			Q <= n;
 		else if (enable)
-			if (Q >= n)
-				Q <= 0;
+			if (Q == 0)
+				Q <= n;
 			else
-				Q <= Q + 1;
+				Q <= Q - 1;
 	end
 endmodule
 

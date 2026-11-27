@@ -26,9 +26,9 @@ module display #(
    // FSM: manage grants for objects
    parameter A = 3'b000, B = 3'b001, C = 3'b010, D = 3'b011, E = 3'b100;
 
-   input CLOCK_50;    
-   input [9:0] SW;
-   input [3:0] KEY;
+   input  CLOCK_50;    
+   input  [9:0] SW;
+   input  [3:0] KEY;
    output [9:0] LEDR;
    output [6:0] HEX3, HEX2, HEX1, HEX0;
    output [7:0] VGA_R, VGA_G, VGA_B;
@@ -131,7 +131,6 @@ module display #(
    // FSM outputs to drive the VGA display from note1, note2, or line
    always @ (*)
    begin
-
        case (y_Q)
            A:  ;
            B:  begin gnt_1 <= 1'b1; MUX_write <= N1_write; 
@@ -176,10 +175,10 @@ module display #(
        defparam N2.COLOR_DEPTH = COLOR_DEPTH;
 
    // display score
-   hex7seg H3 (/*score[15:12]*/y_Q, HEX3);
-   hex7seg H2 (score[11:8], HEX2);
-   hex7seg H1 (score[7:4], HEX1);
-   hex7seg H0 (score[3:0], HEX0);
+   hex7seg H3 (score[15:12], HEX3);
+   hex7seg H2 (score[11:8],  HEX2);
+   hex7seg H1 (score[7:4],   HEX1);
+   hex7seg H0 (score[3:0],   HEX0);
 
 	// connect to VGA controller
     vga_adapter VGA (
