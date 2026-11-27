@@ -49,15 +49,15 @@ module display #(
    wire [nX-1:0] line_x, N1_x, N2_x;
 	wire [nY-1:0] line_y, N1_y, N2_y;
    wire line_write, N1_write, N2_write;
-	reg [nX-1:0] MUX_x;
-	reg [nY-1:0] MUX_y;
+	reg  [nX-1:0] MUX_x;
+	reg  [nY-1:0] MUX_y;
    wire [COLOR_DEPTH-1:0] line_color, N1_color, N2_color;
-	reg [COLOR_DEPTH-1:0] MUX_color;
-   reg MUX_write;
+	reg  [COLOR_DEPTH-1:0] MUX_color;
+   reg  MUX_write = 0;
    wire req_line, req_1, req_2;
-   reg gnt_line, gnt_1, gnt_2;
+   reg  gnt_line = 0, gnt_1 = 0, gnt_2 = 0;
    wire go_1, go_2; // start falling the note, controlled by rhythm counter
-   reg [2:0] y_Q, Y_D;             // FSM
+   reg  [2:0] y_Q, Y_D;             // FSM
 
    wire game_end = SW[1]; // placeholder, link to rhythm logic afterwards
 
@@ -68,7 +68,7 @@ module display #(
 	wire [15:0] the_score;
 	
 	assign LEDR[2:0] = y_Q;
-
+		 
    // keys
    /*
    KEY0: Resetn
@@ -84,16 +84,9 @@ module display #(
    sync S3 (~KEY[3], Resetn, CLOCK_50, catch_action);
 
    // slow counter used to jump back to main page
-   reg [25:0] second_counter;
-   wire enable_1Hz = (second_counter == 26'b0);
-
-   always @ (posedge CLOCK_50)
-       if (!Resetn)
-           second_counter <= 26'b10111110101111000010000000;
-       else if (enable_1Hz)
-           second_counter <= 26'b10111110101111000010000000;
-       else 
-           second_counter <= second_counter - 1;
+	wire [25:0] second_counter;
+	wire enable_1Hz;
+	clock_counter #(.bits(26), .n(26'd50000000)) C1 (Clock, Resetn, 'b1, enable_1Hz, second_counter);
 
    // testbench
    assign go_1 = go & SW[0];
@@ -119,36 +112,34 @@ module display #(
    // it was drawn "last time" and has moved to its new location and been drawn again.
    always @ (*)
        case (y_Q)
-           A:  if (game_end & enable_1Hz) Y_D = E;  // goes back to main page when game ended
-               else if (req_1) Y_D = B;          // see if note 1 wants to be drawn
-               else if (req_2) Y_D = C;     // see if note 2 wants to be drawn
-               else if (req_line) Y_D = D; // see if line wants to be drawn
-               else Y_D = A;
-           B:  if (req_1) Y_D = B;          // wait for note 1 drawing cycle
-               else Y_D = A;
-           C:  if (req_2) Y_D = C;          // wait for note 2 drawing cycle
-               else Y_D = A;
-           D:  if (req_line) Y_D = D;      // wait for line drawing cycle
-               else Y_D = A;
-           E:  if (switch_page) Y_D = A;   // see if user want to start playing
-               else Y_D = E;
-           default:  Y_D = A;
+           A:  if (game_end & enable_1Hz) Y_D <= E;  // goes back to main page when game ended
+               else if (req_1) Y_D <= B;          // see if note 1 wants to be drawn
+               else if (req_2) Y_D <= C;     // see if note 2 wants to be drawn
+               else if (req_line) Y_D <= D; // see if line wants to be drawn
+               else Y_D <= A;
+           B:  if (req_1) Y_D <= B;          // wait for note 1 drawing cycle
+               else Y_D <= A;
+           C:  if (req_2) Y_D <= C;          // wait for note 2 drawing cycle
+               else Y_D <= A;
+           D:  if (req_line) Y_D <= D;      // wait for line drawing cycle
+               else Y_D <= A;
+           E:  if (switch_page) Y_D <= A;   // see if user want to start playing
+               else Y_D <= E;
+           default:  Y_D <= A;
        endcase
 
    // FSM outputs to drive the VGA display from note1, note2, or line
    always @ (*)
    begin
-       // default assignments
-       gnt_line = 1'b0; gnt_1 = 1'b0; gnt_2 = 1'b0; MUX_write = 1'b0;
-       MUX_x = N1_x; MUX_y = N1_y; MUX_color = N1_color;
+
        case (y_Q)
            A:  ;
-           B:  begin gnt_1 = 1'b1; MUX_write = N1_write; 
-                     MUX_x = N1_x; MUX_y = N1_y; MUX_color = N1_color; end
-           C:  begin gnt_2 = 1'b1; MUX_write = N2_write; 
-                     MUX_x = N2_x; MUX_y = N2_y; MUX_color = N2_color; end
-           D:  begin gnt_line = 1'b1; MUX_write = line_write;
-                       MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
+           B:  begin gnt_1 <= 1'b1; MUX_write <= N1_write; 
+                     MUX_x <= N1_x; MUX_y <= N1_y; MUX_color <= N1_color; end
+           C:  begin gnt_2 <= 1'b1; MUX_write <= N2_write; 
+                     MUX_x <= N2_x; MUX_y <= N2_y; MUX_color <= N2_color; end
+           D:  begin gnt_line <= 1'b1; MUX_write <= line_write;
+                       MUX_x <= line_x; MUX_y <= line_y; MUX_color <= line_color; end
            E:  ;
        endcase
    end
