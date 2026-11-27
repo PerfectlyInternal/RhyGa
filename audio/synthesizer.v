@@ -102,7 +102,7 @@ assign write_audio_out	= audio_out_allowed;
  *                              Internal Modules                             *
  *****************************************************************************/
 
-note_loader note_loader (
+music_loader music_loader (
 	.clock	(CLOCK_50),
 	.address	(note_address),
 	.data		( ),

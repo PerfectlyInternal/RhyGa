@@ -1,4 +1,4 @@
-module note_loader(
+module music_loader (
 	address,
 	clock,
 	data,
