@@ -1,8 +1,8 @@
 module synthesizer(
 	// Inputs
 	CLOCK_50,
-	KEY,
-	SW,
+	reset,
+	enable,
 
 	AUD_ADCDAT,
 
@@ -17,9 +17,7 @@ module synthesizer(
 	AUD_XCK,
 	AUD_DACDAT,
 
-	FPGA_I2C_SCLK,
-	
-	LEDR
+	FPGA_I2C_SCLK
 );
 
 /*****************************************************************************
@@ -31,8 +29,8 @@ module synthesizer(
  *****************************************************************************/
 // Inputs
 input			CLOCK_50;
-input [3:0]	KEY;
-input [9:0]	SW;
+input			reset;
+input			enable;
 
 input			AUD_ADCDAT;
 
@@ -49,15 +47,10 @@ output		AUD_DACDAT;
 
 output		FPGA_I2C_SCLK;
 
-output [9:0] LEDR;
-
 /*****************************************************************************
  *                 Internal Wires and Registers Declarations                 *
  *****************************************************************************/
 // Wires
-wire reset = ~KEY[0];
-wire enable = SW[9];
-
 wire				audio_out_allowed;
 wire	[31:0]	audio_out; // Only one channel, no L/R
 wire				write_audio_out;
@@ -102,7 +95,6 @@ end
  *                            Combinational Logic                            *
  *****************************************************************************/
 
-assign LEDR[3:0]			= note_address[3:0];
 assign audio_out 			= ch1_out;
 assign write_audio_out	= audio_out_allowed;
 
@@ -120,7 +112,7 @@ note_loader note_loader (
  
 tone_generator channel_1 (
 	.CLOCK_50	(CLOCK_50),
-	.enable		(SW[9]),
+	.enable		(enable),
 	.shape		(note_shape),
 	.period		(note_tone),
 	.audio_out	(ch1_out)
@@ -128,9 +120,9 @@ tone_generator channel_1 (
 
 tone_generator channel_2 (
 	.CLOCK_50	(CLOCK_50),
-	.enable		(SW[0]),
+	.enable		(enable),
 	.shape		(2'b01),
-	.period		({SW[3:1], 15'd3000}),
+	.period		({18'd13000}),
 	.audio_out	(ch2_out)
 );
 

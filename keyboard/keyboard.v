@@ -3,6 +3,7 @@ module keyboard (
 	// Inputs
 	CLOCK_50,
 	reset,
+	enable,
 	
 	// Bidirectionals
 	PS2_CLK,
@@ -19,6 +20,7 @@ module keyboard (
 // Inputs
 input		CLOCK_50;
 input		reset;
+input		enable;
 
 // Bidirectionals
 inout		PS2_CLK;
@@ -34,6 +36,7 @@ output	error;
 key_state_monitor spacebar_monitor(
 	.CLOCK_50			(CLOCK_50),
 	.reset				(reset),
+	.enable				(enable),
 	
 	.ps2_data			(ps2_recv_data),
 	.ps2_data_en		(ps2_recv_flag),

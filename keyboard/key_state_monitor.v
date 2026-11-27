@@ -2,6 +2,7 @@ module key_state_monitor #(parameter KEY_CODE = 'h29) (
 	// Inputs
 	CLOCK_50,
 	reset,
+	enable,
 	
 	ps2_data,
 	ps2_data_en,
@@ -16,6 +17,7 @@ module key_state_monitor #(parameter KEY_CODE = 'h29) (
 // Inputs
 input			CLOCK_50;
 input			reset;
+input			enable;
 
 input	[7:0]	ps2_data;
 input			ps2_data_en;
@@ -63,6 +65,6 @@ begin
 	end
 end
 
-assign key_pressed = (state == STATE_PRESSED | state == STATE_BREAKING);
+assign key_pressed = (state == STATE_PRESSED | state == STATE_BREAKING) & enable;
 
 endmodule
