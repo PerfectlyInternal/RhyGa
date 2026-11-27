@@ -85,38 +85,38 @@ module note #(
         case (y_Q)
             A:  Y_D = B;                        // initialize counters, registers
 
-            B:  if (XC != XDIM-1) Y_D = B;      // initial draw, done once
-                else Y_D = C;
-            C:  if (YC != YDIM-1) Y_D = B;
-                else Y_D = D;
+            B:  if (XC != XDIM-1) Y_D <= B;      // initial draw, done once
+                else Y_D <= C;
+            C:  if (YC != YDIM-1) Y_D <= B;
+                else Y_D <= D;
 
-            D:  if (!sync | !gnt) Y_D = D; // wait for note's delay time & grant
-                else Y_D = E;
+            D:  if (!sync | !gnt) Y_D <= D; // wait for note's delay time & grant
+                else Y_D <= E;
 
-            E:  if (XC != XDIM-1) Y_D = E;      // erase the object
-                else Y_D = F;
-            F:  if (YC != YDIM-1) Y_D = E;
-                else Y_D = G;
+            E:  if (XC != XDIM-1) Y_D <= E;      // erase the object
+                else Y_D <= F;
+            F:  if (YC != YDIM-1) Y_D <= E;
+                else Y_D <= G;
 
             G:  Y_D = H;
 
-            H:  if (XC != XDIM-1) Y_D = H;
-                else Y_D = I;
-            I:  if (YC != YDIM-1) Y_D = H;
-                else Y_D = J;
+            H:  if (XC != XDIM-1) Y_D <= H;
+                else Y_D <= I;
+            I:  if (YC != YDIM-1) Y_D <= H;
+                else Y_D <= J;
 
-            J: Y_D = D;
+            J: Y_D <= D;
 
-            K:  if (reset_ani) Y_D = L;   // erase the note
-                else if (go) Y_D = D;  // start falling the note
-                else Y_D = K;
+            K:  if (reset_ani) Y_D <= L;   // erase the note
+                else if (go) Y_D <= D;  // start falling the note
+                else Y_D <= K;
             
-            L:  if (XC != XDIM-1) Y_D = L; // erase the note when cleared from screen
-                else Y_D = M;
-            M:  if (YC != YDIM-1) Y_D = L;
-                else Y_D = K;
+            L:  if (XC != XDIM-1) Y_D <= L; // erase the note when cleared from screen
+                else Y_D <= M;
+            M:  if (YC != YDIM-1) Y_D <= L;
+                else Y_D <= K;
             
-            default: Y_D = A;
+            default: Y_D <= A;
         endcase
 
     always @ (*)
