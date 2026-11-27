@@ -35,7 +35,9 @@ module regn #(
 endmodule
 
 // up/down counter with reset, enable, and load controls
-module UpDn_count #(parameter bits = 8) (R, Clock, Resetn, E, L, UpDn, Q);
+module UpDn_count #(
+	parameter bits = 8
+) (R, Clock, Resetn, E, L, UpDn, Q);
     input wire [bits-1:0] R;
     input wire Clock, Resetn, E, L, UpDn;
     output reg [bits-1:0] Q;
@@ -47,9 +49,9 @@ module UpDn_count #(parameter bits = 8) (R, Clock, Resetn, E, L, UpDn, Q);
             Q <= R;
         else if (E)
             if (UpDn == 1)
-                Q <= Q + 1'b1;
+                Q <= Q + 1;
             else
-                Q <= Q - 1'b1;
+                Q <= Q - 1;
 endmodule
 
 // syncronizer, implemented as two FFs in series
