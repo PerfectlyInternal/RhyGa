@@ -1,8 +1,31 @@
-module regn(R, Resetn, E, Clock, Q);
-    parameter n = 8;
-    input [n-1:0] R;
+module clock_counter #(
+	parameter bits = 32,
+	parameter n 	= 50000000
+) (CLK, resetn, enable, rollover, Q);
+	input CLK;
+	input resetn;
+	input enable;
+	
+	output wire rollover = (Q == 0);
+	output reg [bits-1:0] Q;
+	
+	always @(posedge CLK) begin
+		if (~resetn)
+			Q <= 0;
+		else if (enable)
+			if (Q >= n)
+				Q <= 0;
+			else
+				Q <= Q + 1;
+	end
+endmodule
+
+module regn #(
+    parameter bits = 8
+) (R, Resetn, E, Clock, Q);
+    input [bits-1:0] R;
     input Resetn, E, Clock;
-    output reg [n-1:0] Q;
+    output reg [bits-1:0] Q;
 
     always @(posedge Clock)
         if (!Resetn)
@@ -12,11 +35,10 @@ module regn(R, Resetn, E, Clock, Q);
 endmodule
 
 // up/down counter with reset, enable, and load controls
-module UpDn_count (R, Clock, Resetn, E, L, UpDn, Q);
-    parameter n = 8;
-    input wire [n-1:0] R;
+module UpDn_count #(parameter bits = 8) (R, Clock, Resetn, E, L, UpDn, Q);
+    input wire [bits-1:0] R;
     input wire Clock, Resetn, E, L, UpDn;
-    output reg [n-1:0] Q;
+    output reg [bits-1:0] Q;
 
     always @ (posedge Clock)
         if (Resetn == 0)
