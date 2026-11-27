@@ -17,7 +17,9 @@ module top(
 	AUD_XCK,
 	AUD_DACDAT,
 
-	FPGA_I2C_SCLK
+	FPGA_I2C_SCLK,
+	
+	LEDR
 );
 
 /*****************************************************************************
@@ -43,6 +45,8 @@ output		AUD_DACDAT;
 
 output		FPGA_I2C_SCLK;
 
+output [9:0] LEDR;
+
 /*****************************************************************************
  *                              Internal Modules                             *
  *****************************************************************************/
@@ -65,7 +69,9 @@ synthesizer synthesizer (
 	.AUD_XCK			(AUD_XCK),
 	.AUD_DACDAT		(AUD_DACDAT),
 
-	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
+	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK),
+	
+	.LEDR				(LEDR)
 );
 
 endmodule

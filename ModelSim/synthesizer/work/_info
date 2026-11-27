@@ -1,0 +1,50 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 d/home/aaa/projects/quartus/RhyGa/ModelSim/synthesizer
+vtestbench
+Z1 !s110 1795204896
+!i10b 1
+!s100 7N<bgdVWb:m^Y>53?DLj;0
+IkG2]jo6FfbbzKGcKMFWQP2
+Z2 VDg1SIo80bB@j0V0VzS_@n1
+R0
+w1795199360
+8testbench.v
+Ftestbench.v
+L0 3
+Z3 OV;L;10.5b;63
+r1
+!s85 0
+31
+Z4 !s108 1795204896.000000
+!s107 testbench.v|
+!s90 -reportprogress|300|testbench.v|
+!i113 1
+Z5 tCvgOpt 0
+vtone_generator
+R1
+!i10b 1
+!s100 OiehKC2V4hacEF=nUW_c42
+IRad5:F988nE1l8LCekUPM2
+R2
+R0
+w1795199319
+8../../audio/tone_generator.v
+F../../audio/tone_generator.v
+L0 1
+R3
+r1
+!s85 0
+31
+R4
+!s107 ../../audio/tone_generator.v|
+!s90 -reportprogress|300|../../audio/tone_generator.v|
+!i113 1
+R5

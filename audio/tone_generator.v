@@ -41,8 +41,8 @@ wire	[31:0]	wave_portion;
 wire				wave_side;
 
 // Registers
-reg	[18:0]	frequency_divider;
-reg	[31:0]	sample;
+reg	[18:0]	frequency_divider = 19'b0;
+reg	[31:0]	sample = 32'b0;
 
 /*****************************************************************************
  *                             Sequential Logic                              *

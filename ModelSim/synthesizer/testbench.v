@@ -4,8 +4,10 @@ module testbench ( );
 
 	parameter CLOCK_PERIOD = 10;
 
-	reg Clk, R, S;
-	wire Qa, Qb;
+	reg Clk, enable;
+    reg [1:0] shape;
+    reg [18:0] period;
+	wire [31:0] audio_out;
 
 	initial begin
 		Clk <= 1'b0;
@@ -14,16 +16,18 @@ module testbench ( );
 	begin : Clock_Generator
 		#((CLOCK_PERIOD) / 2) Clk <= ~Clk;
 	end
-	
 	initial begin
-		R <= 1; S <= 0;
-		#10 R <= 0;
-		#10 S <= 1;
-		#10 S <= 0;
-		#20 R <= 1;
-		#10 R <= 0;
+		enable <= 0; shape <= 2'b00; period <= 19'b0;
+		#20 shape <= 2'b01; period <= 19'b0000000000000100000;
+		#20 enable <= 1;
 	end // initial
 
-	part1 U1 (Clk, R, S, Qa, Qb);
+	tone_generator U1 (
+        .CLOCK_50   (Clk),
+        .enable     (enable),
+        .shape      (shape),
+        .period     (period),
+        .audio_out  (audio_out)
+    );
 
 endmodule

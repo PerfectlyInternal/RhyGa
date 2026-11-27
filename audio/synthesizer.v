@@ -17,26 +17,14 @@ module synthesizer(
 	AUD_XCK,
 	AUD_DACDAT,
 
-	FPGA_I2C_SCLK
+	FPGA_I2C_SCLK,
+	
+	LEDR
 );
 
 /*****************************************************************************
  *                           Parameter Declarations                          *
  *****************************************************************************/
-
-parameter [31:0]
-	C = 32'd191110,
-	Cs = 32'd180388,
-	D = 32'd170265,
-	Ds = 32'd160705,
-	E = 32'd151685,
-	F = 32'd143172,
-	Fs = 32'd135139,
-	G = 32'd127551,
-	Gs = 32'd120395,
-	A = 32'd113636,
-	As = 32'd107259,
-	B = 32'd101239;
  
 /*****************************************************************************
  *                             Port Declarations                             *
@@ -61,11 +49,14 @@ output		AUD_DACDAT;
 
 output		FPGA_I2C_SCLK;
 
+output [9:0] LEDR;
+
 /*****************************************************************************
  *                 Internal Wires and Registers Declarations                 *
  *****************************************************************************/
 // Wires
 wire reset = ~KEY[0];
+wire enable = SW[9];
 
 wire				audio_out_allowed;
 wire	[31:0]	audio_out; // Only one channel, no L/R
@@ -74,44 +65,44 @@ wire				write_audio_out;
 wire	[31:0]	ch1_out;
 wire	[31:0]	ch2_out;
 
+wire	[31:0]	note_data;
+wire	[19:0]	note_tone  = note_data[19:0];
+wire	[9:0]		note_time  = note_data[29:20];
+wire	[1:0]		note_shape = note_data[31:30];
+
 // Registers
-reg	[31:0]	second_timer;
-reg	[3:0]		note_index;
-reg	[31:0]	note;
+reg	[31:0]	note_address;
+
+reg	[31:0]	msec_timer;
+reg	[15:0]	msec_cnt;
 
 /*****************************************************************************
  *                             Sequential Logic                              *
  *****************************************************************************/
 
 always @(posedge CLOCK_50) begin
-	if(second_timer == 25000000) begin
-		second_timer <= 0;
-		if (note_index == 11) note_index <= 0;
-		else note_index <= note_index + 1;
-	end else second_timer <= second_timer + 1;
-end
-
-always @(note_index) begin
-	case(note_index)
-		0: note <= C;
-		1: note <= Cs;
-		2: note <= D;
-		3: note <= Ds;
-		4: note <= E;
-		5: note <= F;
-		6: note <= Fs;
-		7: note <= G;
-		8: note <= Gs;
-		9: note <= A;
-		10: note <= As;
-		11: note <= B;
-	endcase
+	if(reset) begin
+		note_address <= 0;
+		msec_cnt <= 0;
+		msec_timer <= 0;
+	end
+	if(enable) begin
+		if(msec_cnt >= 50000) begin
+			msec_cnt <= 0;
+			if(msec_timer >= note_time) begin
+				if (note_address >= 6) note_address <= 0;
+				else note_address <= note_address + 1;
+				msec_timer <= 0;
+			end else msec_timer <= msec_timer + 1;
+		end else msec_cnt <= msec_cnt + 1;
+	end
 end
 
 /*****************************************************************************
  *                            Combinational Logic                            *
  *****************************************************************************/
 
+assign LEDR[3:0]			= note_address[3:0];
 assign audio_out 			= ch1_out;
 assign write_audio_out	= audio_out_allowed;
 
@@ -119,19 +110,27 @@ assign write_audio_out	= audio_out_allowed;
  *                              Internal Modules                             *
  *****************************************************************************/
 
+note_loader note_loader (
+	.clock	(CLOCK_50),
+	.address	(note_address),
+	.data		( ),
+	.wren		(1'b0),
+	.q			(note_data)
+);
+ 
 tone_generator channel_1 (
 	.CLOCK_50	(CLOCK_50),
 	.enable		(SW[9]),
-	.shape		(2'b01),
-	.period		(note),
+	.shape		(note_shape),
+	.period		(note_tone),
 	.audio_out	(ch1_out)
 );
 
 tone_generator channel_2 (
 	.CLOCK_50	(CLOCK_50),
-	.enable		(SW[8]),
-	.shape		(2'b10),
-	.period		({SW[7:4], 15'd3000}),
+	.enable		(SW[0]),
+	.shape		(2'b01),
+	.period		({SW[3:1], 15'd3000}),
 	.audio_out	(ch2_out)
 );
 

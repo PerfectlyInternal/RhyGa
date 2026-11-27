@@ -5,7 +5,7 @@ quit -sim
 vlib work;
 
 # compile the Verilog source code in the parent folder
-vlog ../part1.v
+vlog ../../audio/tone_generator.v
 # compile the Verilog code of the testbench
 vlog *.v
 # start the Simulator, including some libraries that may be needed
@@ -13,4 +13,4 @@ vsim work.testbench -Lf 220model -Lf altera_mf_ver -Lf verilog
 # show waveforms specified in wave.do
 do wave.do
 # advance the simulation the desired amount of time
-run 80 ns
+run 1000 ns
