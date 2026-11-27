@@ -39,8 +39,8 @@ module display #(
    parameter X_size = 9'd320, Y_size = 9'd240;
 
    // setup for game objects: note & line
-   parameter note_width = 8'd60, note_height = 8'd30, 
-       line_width = X_size, line_height = 8'd2, line_pos = 9'd200;
+   parameter note_width = 8'd60, note_height = 8'd30;
+   parameter line_width = X_size, line_height = 8'd4, line_pos = 9'd200;
 
    parameter [COLOR_DEPTH-1:0] note_color = 9'b000100111; // blue
    parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
@@ -113,9 +113,9 @@ module display #(
    always @ (*)
        case (y_Q)
            A:  if (game_end & enable_1Hz) Y_D <= E;  // goes back to main page when game ended
-               else if (req_1) Y_D <= B;          // see if note 1 wants to be drawn
+               else if (req_1) Y_D <= B;     // see if note 1 wants to be drawn
                else if (req_2) Y_D <= C;     // see if note 2 wants to be drawn
-               else if (req_line) Y_D <= D; // see if line wants to be drawn
+               else if (req_line) Y_D <= D;  // see if line wants to be drawn
                else Y_D <= A;
            B:  if (req_1) Y_D <= B;          // wait for note 1 drawing cycle
                else Y_D <= A;
@@ -132,17 +132,17 @@ module display #(
    always @ (*)
    begin
 	    // default assignments
-       gnt_line = 1'b0; gnt_1 = 1'b0; gnt_2 = 1'b0;
-		 MUX_write = 1'b0;
+       gnt_line = 0; gnt_1 = 0; gnt_2 = 0;
+		 MUX_write = 0;
        MUX_x = N1_x; MUX_y = N1_y;
 		 MUX_color = N1_color;
        case (y_Q)
            A:  ;
-           B:  begin gnt_1 = 1'b1; MUX_write = N1_write; 
+           B:  begin gnt_1 = 1; MUX_write = N1_write;
                      MUX_x = N1_x; MUX_y = N1_y; MUX_color = N1_color; end
-           C:  begin gnt_2 = 1'b1; MUX_write = N2_write; 
+           C:  begin gnt_2 = 1; MUX_write = N2_write; 
                      MUX_x = N2_x; MUX_y = N2_y; MUX_color = N2_color; end
-           D:  begin gnt_line = 1'b1; MUX_write = line_write;
+           D:  begin gnt_line = 1; MUX_write = line_write;
                        MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
            E:  ;
        endcase
@@ -164,16 +164,14 @@ module display #(
        defparam line01.COLOR_DEPTH = COLOR_DEPTH;
 
    // instantiate Note #1
-   note N1 (Resetn, reset_ani_1, CLOCK_50, gnt_1, go_1, note_color, req_1, N1_x, 
-   N1_y, N1_color, N1_write);
+   note N1 (Resetn, reset_ani_1, CLOCK_50, gnt_1, go_1, note_color, req_1, N1_x, N1_y, N1_color, N1_write);
        defparam N1.RESOLUTION = RESOLUTION;
        defparam N1.nX = nX;
        defparam N1.nY = nY;
        defparam N1.COLOR_DEPTH = COLOR_DEPTH;
    
    // instantiate Note #2
-   note N2 (Resetn, reset_ani_2, CLOCK_50, gnt_2, go_2, note_color, req_2, N2_x, 
-   N2_y, N2_color, N2_write);
+   note N2 (Resetn, reset_ani_2, CLOCK_50, gnt_2, go_2, note_color, req_2, N2_x, N2_y, N2_color, N2_write);
        defparam N2.RESOLUTION = RESOLUTION;
        defparam N2.nX = nX;
        defparam N2.nY = nY;
