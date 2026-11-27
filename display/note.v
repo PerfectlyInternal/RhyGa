@@ -29,7 +29,7 @@ module note #(
    input  wire go;  // set to 1 when the note is permitted to start falling from idling state
    input  wire [COLOR_DEPTH-1:0] color; // used when setting the color
 	
-	output reg req; // note sets this request to 1 when it wants to be displayed
+	output reg req = 0; // note sets this request to 1 when it wants to be displayed
 	output wire [nX-1:0] VGA_x;                 // pixel x coordinate output
 	output wire [nY-1:0] VGA_y;                 // pixel y coordinate ouput
 	output wire [COLOR_DEPTH-1:0] VGA_color;    // pixel color output
@@ -41,30 +41,30 @@ module note #(
 	assign X0 = X_INIT;
    assign Y0 = Y_INIT;
 	
-   reg Lx,  Ly;  // load and enable signals for the object's 
-	reg      Ey;  // location (x,y) and the counters that traverse 
-	reg Lxc, Lyc; // the object's pixels (XC, YC)
-	reg Exc, Eyc; 
+   reg Lx = 0,  Ly = 0;  // load and enable signals for the object's 
+	reg          Ey = 0;  // location (x,y) and the counters that traverse 
+	reg Lxc = 0, Lyc = 0; // the object's pixels (XC, YC)
+	reg Exc = 0, Eyc = 0;
 
 	/* --- Timing --- */
    wire [25:0] slow_counter;
    wire sync;
-	clock_counter CC1 #(.bits(25), .n(updateSpeed)) (Clock, Resetn, 'b1, sync, slow_counter)
+	clock_counter #(.bits(25), .n(updateSpeed)) CC1 (Clock, Resetn, 'b1, sync, slow_counter);
 
 	/* --- FSM state --- */
-   reg erase;    		// erase is used to erase the object.
+   reg erase = 0;      // erase is used to erase the object.
    reg [3:0] y_Q, Y_D; // FSM for controlling drawing/erasing of the object
-   reg write;          // used to write to a pixel
+   reg write = 0;      // used to write to a pixel
 
 	/* --- Moving position --- */
    // note x location never changes
    wire Ydir = 1'b1; // note always falls (moves +y)
 
-	/*								  Load in,    Clock, Resetn, En,   Load, Up/Dn, Out */
-	UpDn_count U1 #(.bits(nX)) (X0, 		  Clock, Resetn, 1'b0, Lx,   1'b0, X);
-   UpDn_count U2 #(.bits(nY)) (Y0, 		  Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
-   UpDn_count U3 #(.bits(nX)) ({nX{1'd0}}, Clock, Resetn, Exc,  Lxc,  1'b1, XC); // object column counter
-   UpDn_count U4 #(.bits(nY)) ({nY{1'd0}}, Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
+	/*								    Load in,    Clock, Resetn, En,   Load, Up/Dn, Out */
+	UpDn_count #(.bits(nX)) U1 (X0, 		    Clock, Resetn, 1'b0, Lx,   1'b0, X);
+   UpDn_count #(.bits(nY)) U2 (Y0, 		    Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
+   UpDn_count #(.bits(nX)) U3 ({nX{1'd0}}, Clock, Resetn, Exc,  Lxc,  1'b1, XC); // object column counter
+   UpDn_count #(.bits(nY)) U4 ({nY{1'd0}}, Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
 
 	/* --- Drawing outputs --- */
    assign VGA_x = X0 + XC;                          // pixel x coordinate
@@ -121,9 +121,7 @@ module note #(
 
     always @ (*)
     begin
-        // default assignments
-        Lx = 1'b0; Ly = 1'b0; Lxc = 1'b0; Lyc = 1'b0; Exc = 1'b0; Eyc = 1'b0; 
-        erase = 1'b0; write = 1'b0; Ey = 1'b0; req = 1'b0;
+
         case (y_Q)
             A:  begin Lx = 1'b1; Ly = 1'b1; Lxc = 1'b1; Lyc = 1'b1; end // initialization
 
