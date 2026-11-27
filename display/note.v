@@ -60,11 +60,11 @@ module note #(
    // note x location never changes
    wire Ydir = 1'b1; // note always falls (moves +y)
 
-	/*								    Load in,    Clock, Resetn, En,   Load, Up/Dn, Out */
-	UpDn_count #(.bits(nX)) U1 (X0, 		    Clock, Resetn, 1'b0, Lx,   1'b0, X);
-   UpDn_count #(.bits(nY)) U2 (Y0, 		    Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
-   UpDn_count #(.bits(nX)) U3 ({nX{1'd0}}, Clock, Resetn, Exc,  Lxc,  1'b1, XC); // object column counter
-   UpDn_count #(.bits(nY)) U4 ({nY{1'd0}}, Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
+	/*								    Ld, Clock, Resetn, En,   Load, Up/Dn, Out */
+	UpDn_count #(.bits(nX)) U1 (X0, Clock, Resetn, 1'b0, Lx,   1'b0, X);
+   UpDn_count #(.bits(nY)) U2 (Y0, Clock, Resetn, Ey,   Ly,   Ydir, Y);  // counts down to make the note fall
+   UpDn_count #(.bits(nX)) U3 (0,  Clock, Resetn, Exc,  Lxc,  1'b1, XC); // object column counter
+   UpDn_count #(.bits(nY)) U4 (0,  Clock, Resetn, Eyc,  Lyc,  1'b1, YC); // object row counter
 
 	/* --- Drawing outputs --- */
    assign VGA_x = X0 + XC;                          // pixel x coordinate
@@ -123,29 +123,29 @@ module note #(
     begin
 
         case (y_Q)
-            A:  begin Lx = 1'b1; Ly = 1'b1; Lxc = 1'b1; Lyc = 1'b1; end // initialization
+            A:  begin Lx <= 1'b1; Ly <= 1'b1; Lxc <= 1'b1; Lyc <= 1'b1; end // initialization
 
-            B:  begin Exc = 1'b1; write = 1'b1; end   // color a pixel, incr XC
-            C:  begin Lxc = 1'b1; Eyc = 1'b1; end     // reload XC, incr YC
+            B:  begin Exc <= 1'b1; write <= 1'b1; end   // color a pixel, incr XC
+            C:  begin Lxc <= 1'b1; Eyc <= 1'b1; end     // reload XC, incr YC
 
-            D:  begin req = 1'b1; Lyc = 1'b1; end // load YC, request a drawing cycle
+            D:  begin req <= 1'b1; Lyc <= 1'b1; end // load YC, request a drawing cycle
 
             // erase the object
-            E:  begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
-            F:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
+            E:  begin req <= 1'b1; Exc <= 1'b1; erase <= 1'b1; write <= 1'b1; end
+            F:  begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
 
             // move the object
-            G:  begin req = 1'b1; Ey = 1'b1; Lyc = 1'b1; end
+            G:  begin req <= 1'b1; Ey <= 1'b1; Lyc <= 1'b1; end
 
             // draw the object
-            H:  begin req = 1'b1; Exc = 1'b1; write = 1'b1; end
-            I:  begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
-            J:  Lyc = 1'b1; // reload YC, and release the request
+            H:  begin req <= 1'b1; Exc <= 1'b1; write <= 1'b1; end
+            I:  begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
+            J:  Lyc <= 1'b1; // reload YC, and release the request
 
-            K: begin req = 1'b1; Lyc = 1'b1; Ly = 1'b1; Lx = 1'b1; end
+            K: begin req <= 1'b1; Lyc <= 1'b1; Ly <= 1'b1; Lx <= 1'b1; end
 
-            L: begin req = 1'b1; Exc = 1'b1; erase = 1'b1; write = 1'b1; end
-            M: begin req = 1'b1; Lxc = 1'b1; Eyc = 1'b1; end
+            L: begin req <= 1'b1; Exc <= 1'b1; erase <= 1'b1; write <= 1'b1; end
+            M: begin req <= 1'b1; Lxc <= 1'b1; Eyc <= 1'b1; end
         endcase
     end
 
