@@ -1,15 +1,15 @@
 module clock_counter #(
 	parameter bits = 32,
 	parameter n 	= 50000000
-) (CLK, resetn, enable, rollover, Q);
-	input CLK;
+) (clock, resetn, enable, rollover, Q);
+	input clock;
 	input resetn;
 	input enable;
 	
 	output wire rollover = (Q == 0);
 	output reg [bits-1:0] Q;
 	
-	always @(posedge CLK) begin
+	always @(posedge clock) begin
 		if (~resetn)
 			Q <= n;
 		else if (enable)
@@ -35,23 +35,37 @@ module regn #(
 endmodule
 
 // up/down counter with reset, enable, and load controls
-module UpDn_count #(
+module updown_counter #(
 	parameter bits = 8
-) (R, Clock, Resetn, E, L, UpDn, Q);
-    input wire [bits-1:0] R;
-    input wire Clock, Resetn, E, L, UpDn;
-    output reg [bits-1:0] Q;
-
-    always @ (posedge Clock)
-        if (Resetn == 0)
-            Q <= 0;
-        else if (L == 1)
-            Q <= R;
-        else if (E)
-            if (UpDn == 1)
-                Q <= Q + 1;
-            else
-                Q <= Q - 1;
+) (
+	clock,
+	resetn,
+	enable,
+	load,
+	updown,
+	R,
+	Q
+);
+	input clock;
+	input resetn;
+	input enable;
+	input load;
+	input updown;
+	
+	input [bits-1:0] R;
+   
+	output reg [bits-1:0] Q;
+	
+	always @ (posedge clock)
+		if (~resetn)
+			Q <= 0;
+		else if (load)
+			Q <= R;
+		else if (enable)
+			if (updown)
+				Q <= Q + 1;
+			else
+				Q <= Q - 1;
 endmodule
 
 // syncronizer, implemented as two FFs in series

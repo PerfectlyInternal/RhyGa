@@ -20,183 +20,239 @@ module display #(
    // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
    parameter nX = 9,
    // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
-   parameter nY = 8
-) (CLOCK_50, SW, KEY, LEDR, HEX3, HEX2, HEX1, HEX0, VGA_R, VGA_G, VGA_B, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK);
-    
-   // FSM: manage grants for objects
-   parameter A = 3'b000, B = 3'b001, C = 3'b010, D = 3'b011, E = 3'b100;
-
-   input  CLOCK_50;    
-   input  [9:0] SW;
-   input  [3:0] KEY;
-   output [9:0] LEDR;
-   output [6:0] HEX3, HEX2, HEX1, HEX0;
-   output [7:0] VGA_R, VGA_G, VGA_B;
-   output VGA_HS, VGA_VS;
-   output VGA_BLANK_N, VGA_SYNC_N;
-   output VGA_CLK;
-
-   parameter X_size = 9'd320, Y_size = 9'd240;
-
-   // setup for game objects: note & line
-   parameter note_width = 8'd60, note_height = 8'd30;
-   parameter line_width = X_size, line_height = 8'd4, line_pos = 9'd200;
-
-   parameter [COLOR_DEPTH-1:0] note1_color = 9'b000100111; // blue
-   parameter [COLOR_DEPTH-1:0] note2_color = 9'b111001000; // red
-   parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
-   
-   reg write, Lxc, Lyc, Exc, Eyc;  // drawing control signals
-   wire [nX-1:0] line_x, N1_x, N2_x;
-	wire [nY-1:0] line_y, N1_y, N2_y;
-   wire line_write, N1_write, N2_write;
-	reg  [nX-1:0] MUX_x;
-	reg  [nY-1:0] MUX_y;
-   wire [COLOR_DEPTH-1:0] line_color, N1_color, N2_color;
-	reg  [COLOR_DEPTH-1:0] MUX_color;
-   reg  MUX_write;
-   wire req_line, req_1, req_2;
-   reg  gnt_line, gnt_1, gnt_2;
-   wire go_1, go_2; // start falling the note, controlled by rhythm counter
-   reg  [2:0] y_Q, Y_D;             // FSM
-
-   wire game_end = SW[1]; // placeholder, link to rhythm logic afterwards
-
-   wire caught_1, caught_2, hit_1, hit_2;
-   wire reset_ani_1, reset_ani_2;
-
-   wire [15:0] score;
-	wire [15:0] the_score;
+   parameter nY = 9
+) (
+	CLOCK_50,
+	SW,
+	KEY,
+	LEDR,
+	HEX3, HEX2, HEX1, HEX0,
 	
-	assign LEDR[2:0] = y_Q;
-		 
-   // keys
-   /*
-   KEY0: Resetn
-   KEY1: Go from main page to play page
-   KEY2: placeholder for go_1 and go_2.
-   KEY3: placeholder for catching the note, replace by keyboard afterwards
-   */
-   wire Resetn = KEY[0];
-   wire switch_page, go, catch_action;
+	VGA_R, VGA_G, VGA_B,
+	VGA_HS, VGA_VS,
+	VGA_BLANK_N, VGA_SYNC_N,
+	VGA_CLK
+);
+/* --- Ports -- */
+input  CLOCK_50;    
+input  [9:0] SW;
+input  [3:0] KEY;
+output [9:0] LEDR;
+output [6:0] HEX3, HEX2, HEX1, HEX0;
+output [7:0] VGA_R, VGA_G, VGA_B;
+output VGA_HS, VGA_VS;
+output VGA_BLANK_N, VGA_SYNC_N;
+output VGA_CLK;
 
-   sync S1 (~KEY[1], Resetn, CLOCK_50, switch_page);
-   sync S2 (~KEY[2], Resetn, CLOCK_50, go);
-   sync S3 (~KEY[3], Resetn, CLOCK_50, catch_action);
+/* --- Parameters --- */
+parameter X_size = 9'd320, Y_size = 9'd240;
 
-   // slow counter used to jump back to main page
-	wire [25:0] second_counter;
-	wire enable_1Hz;
-	clock_counter #(.bits(26), .n(26'd50000000)) C1 (Clock, Resetn, 'b1, enable_1Hz, second_counter);
+parameter note_width = 8'd60, note_height = 8'd30;
+parameter line_width = X_size, line_height = 8'd4, line_pos = 9'd200;
 
-   // testbench
-   assign go_1 = go & SW[0];
-   assign go_2 = go & !SW[0];
+parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
+parameter [COLOR_DEPTH-1:0] note_color1 = 9'b000100111; // blue
+parameter [COLOR_DEPTH-1:0] note_color2 = 9'b111001000; // red
+parameter [COLOR_DEPTH-1:0] note_color3 = 9'b000111010; // green
+parameter [COLOR_DEPTH-1:0] note_color4 = 9'b110110110; // white
 
-   assign caught_1 = (catch_action & ( line_y - N1_y <= 30 | N1_y - line_y <= 30)) ? 1 : 0;
-   assign caught_2 = (catch_action & ( line_y - N2_y <= 30 | N2_y - line_y <= 30)) ? 1 : 0;
+/* --- Internal wires & registers --- */
+wire [nX-1:0]				line_x, note1_x, note2_x, note3_x, note4_x;
+wire [nY-1:0]				line_y, note1_y, note2_y, note3_y, note4_y;
+wire [COLOR_DEPTH-1:0]	line_color, note1_color, note2_color, note3_color, note4_color;
+wire							line_write, note1_write, note2_write, note3_write, note4_write;
 
-   assign hit_1 = (N1_y == Y_size) ? 1 : 0;
-   assign hit_2 = (N2_y == Y_size) ? 1 : 0;
+reg  [nX-1:0]				MUX_x;
+reg  [nY-1:0]				MUX_y;
+reg  [COLOR_DEPTH-1:0]	MUX_color;
+reg  							MUX_write;
 
-   // track the score
-   assign the_score = (caught_1 | caught_2) ? 50 : 0; // if caught then score + 50
-   regn add_score (score + the_score, Resetn, caught_1 | caught_2, CLOCK_50, score);
+wire line_en, n1_en, n2_en, n3_en, n4_en;
+wire line_done, n1_done, n2_done, n3_done, n4_done;
 
-   assign reset_ani_1 = (caught_1 | hit_1) ? 1 : 0;
-   assign reset_ani_2 = (caught_2 | hit_2) ? 1 : 0;
+wire [25:0] second_counter;
+wire 			enable_10Hz;
+wire [7:0]  fast_counter;
 
-   // Agorithm: the FSM below uses an arbitration scheme to draw one object at a time, either
-   // object 1 or object 2. Each object makes a request when it wants to be drawn, and then 
-   // receives a grant when it is selected for display. The object releases its request when 
-   // its drawing cycle is complete. A drawing cycle means that the object is erased from where
-   // it was drawn "last time" and has moved to its new location and been drawn again.
-   always @ (*)
-       case (y_Q)
-           A:  if (game_end & enable_1Hz) Y_D <= E;  // goes back to main page when game ended
-               else Y_D <= B;     			// see if note 1 wants to be drawn
-           B:  if (req_1) Y_D <= B;
-               else Y_D <= C;					// if note 1 isn't requesting, check note 2
-           C:  if (req_2) Y_D <= C;
-               else Y_D <= D;					// if note 2 isn't requesting, check the line	
-           D:  if (req_line) Y_D <= D;
-               else Y_D <= A;					// go back to playing state
-           E:  if (switch_page) Y_D <= A; // see if user want to start playing
-               else Y_D <= E;
-           default:  Y_D <= A;
-       endcase
+reg [2:0] state, state_D;
 
-   // FSM outputs to drive the VGA display from note1, note2, or line
-   always @ (*)
-   begin
-	    // default assignments
-       gnt_line = 0; gnt_1 = 0; gnt_2 = 0;
-		 MUX_write = 0;
-       MUX_x = N1_x; MUX_y = N1_y;
-		 MUX_color = N1_color;
-       case (y_Q)
-           A:  ;
-           B:  begin gnt_1 = 1; MUX_write = N1_write;
-                     MUX_x = N1_x; MUX_y = N1_y; MUX_color = N1_color; end
-           C:  begin gnt_2 = 1; MUX_write = N2_write; 
-                     MUX_x = N2_x; MUX_y = N2_y; MUX_color = N2_color; end
-           D:  begin gnt_line = 1; MUX_write = line_write;
-                     MUX_x = line_x; MUX_y = line_y; MUX_color = line_color; end
-           E:  ;
-       endcase
-   end
+/* --- Wire assignments --- */
+assign resetn		= KEY[0];
 
-   // FSM state flip-flops
-   always @(posedge CLOCK_50)
-       if (Resetn == 0)   // wait until ready
-           y_Q <= A;
-       else
-           y_Q <= Y_D;
+assign line_en = (state == DRAW_LINE);
+assign n1_en	= (state == DRAW_NOTE1);
+assign n2_en	= (state == DRAW_NOTE2);
+assign n3_en	= (state == DRAW_NOTE3);
+assign n4_en	= (state == DRAW_NOTE4);
 
+assign LEDR[2:0]	= state;
+assign LEDR[3]		= second_counter > 2500000;
+assign LEDR[4]		= line_en;
+assign LEDR[5]		= n1_en;
+assign LEDR[6]		= n2_en;
+assign LEDR[7]		= n3_en;
+assign LEDR[8]		= n4_en;
 
-   // instantiate Judge Line
-   line line01 (Resetn, CLOCK_50, gnt_line, judge_color, req_line, line_x, line_y, line_color, line_write);
-       defparam line01.RESOLUTION = RESOLUTION;
-       defparam line01.nX = nX;
-       defparam line01.nY = nY;
-       defparam line01.COLOR_DEPTH = COLOR_DEPTH;
+/* --- FSM state declaration --- */
+parameter IDLE = 0, DONE = 1, DRAW_LINE = 2, DRAW_NOTE1 = 3, DRAW_NOTE2 = 4, DRAW_NOTE3 = 5, DRAW_NOTE4 = 6;
 
-   // instantiate Note #1
-   note N1 (Resetn, reset_ani_1, CLOCK_50, gnt_1, go_1, note1_color, req_1, N1_x, N1_y, N1_color, N1_write);
-       defparam N1.RESOLUTION = RESOLUTION;
-       defparam N1.nX = nX;
-       defparam N1.nY = nY;
-       defparam N1.COLOR_DEPTH = COLOR_DEPTH;
-   
-   // instantiate Note #2
-   note N2 (Resetn, reset_ani_2, CLOCK_50, gnt_2, go_2, note2_color, req_2, N2_x, N2_y, N2_color, N2_write);
-       defparam N2.RESOLUTION = RESOLUTION;
-       defparam N2.nX = nX;
-       defparam N2.nY = nY;
-       defparam N2.COLOR_DEPTH = COLOR_DEPTH;
+/* --- FSM state updates --- */
+always @ (*)
+	case (state)
+		IDLE:			state_D <= DRAW_LINE;
+		DRAW_LINE:	state_D <= line_done   ? DRAW_NOTE1 : DRAW_LINE;
+		DRAW_NOTE1:	state_D <= note1_done  ? DRAW_NOTE2 : DRAW_NOTE1;
+		DRAW_NOTE2:	state_D <= note2_done  ? DRAW_NOTE3 : DRAW_NOTE2;
+		DRAW_NOTE3:	state_D <= note3_done  ? DRAW_NOTE4 : DRAW_NOTE3;
+		DRAW_NOTE4:	state_D <= note4_done  ? DRAW_LINE : DRAW_NOTE4;
+		DONE:			state_D <= IDLE;
+	endcase
 
-   // display score
-   hex7seg H3 (/*score[15:12]*/y_Q, HEX3);
-   hex7seg H2 (score[11:8],  HEX2);
-   hex7seg H1 (score[7:4],   HEX1);
-   hex7seg H0 (score[3:0],   HEX0);
+/* --- FSM Flip Flop --- */
+always @(posedge CLOCK_50)
+	if (~resetn)
+		state <= IDLE;
+	else
+		state <= state_D;
 
-	// connect to VGA controller
-    vga_adapter VGA (
-			.resetn(Resetn),
-			.clock(CLOCK_50),
-			.color(MUX_color),
-			.x(MUX_x),
-			.y(MUX_y),
-			.write(MUX_write),
-			.VGA_R(VGA_R),
-			.VGA_G(VGA_G),
-			.VGA_B(VGA_B),
-			.VGA_HS(VGA_HS),
-			.VGA_VS(VGA_VS),
-			.VGA_BLANK_N(VGA_BLANK_N),
-			.VGA_SYNC_N(VGA_SYNC_N),
-			.VGA_CLK(VGA_CLK));
-		defparam VGA.RESOLUTION = RESOLUTION;
-		defparam VGA.COLOR_DEPTH = COLOR_DEPTH;
+/* --- FSM output updates --- */
+always @ (*)
+	 case (state)
+		  IDLE:  		begin MUX_x <= 0;			MUX_y <= 0;		 	MUX_color <= 0;				MUX_write <= 0; 			   end
+		  DRAW_LINE:	begin MUX_x <= line_x;	MUX_y <= line_y;	MUX_color <= line_color;	MUX_write <= line_write;	end
+		  DRAW_NOTE1:	begin MUX_x <= note1_x;	MUX_y <= note1_y;	MUX_color <= note1_color;	MUX_write <= note1_write;	end
+		  DRAW_NOTE2:	begin MUX_x <= note2_x;	MUX_y <= note2_y;	MUX_color <= note2_color;	MUX_write <= note2_write;	end
+		  DRAW_NOTE3:	begin MUX_x <= note3_x;	MUX_y <= note3_y;	MUX_color <= note3_color;	MUX_write <= note3_write;	end
+		  DRAW_NOTE4:	begin MUX_x <= note4_x;	MUX_y <= note4_y;	MUX_color <= note4_color;	MUX_write <= note4_write;	end
+		  DONE:			begin MUX_x <= 0;			MUX_y <= 0;		 	MUX_color <= 0;				MUX_write <= 0; 				end
+	 endcase
+
+/* --- Modules --- */
+clock_counter #(
+	.bits (26),
+	// 1Hz counter
+	.n		(26'd1000000)
+) C1 (
+	.clock	 (CLOCK_50),
+	.resetn	 (resetn),
+	.enable	 (1),
+	.rollover (enable_10Hz),
+	.Q			 (second_counter)
+);
+
+clock_counter #(
+	.bits (9),
+	// 1Hz counter
+	.n		(9'd320)
+) C2 (
+	.clock	 (enable_10Hz),
+	.resetn	 (resetn),
+	.enable	 (1),
+	.rollover (),
+	.Q			 (fast_counter)
+);
+
+line #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) line01 (
+	.clock	  (CLOCK_50),
+	.resetn	  (resetn),
+	.enable	  (line_en),
+	.color	  (judge_color),
+	.VGA_x	  (line_x),
+	.VGA_y	  (line_y),
+	.VGA_color (line_color),
+	.VGA_write (line_write),
+	.done		  (line_done)
+);
+
+note_graphic #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) note1 (
+	.clock		(CLOCK_50),
+	.resetn		(resetn),
+	.enable		(n1_en),
+	.x				(10),
+	.y				(320 - fast_counter),
+	.color		(note_color1),
+	.VGA_x		(note1_x),
+	.VGA_y	 	(note1_y),
+	.VGA_color	(note1_color),
+	.VGA_write	(note1_write),
+	.done		 	(note1_done)
+);
+
+note_graphic #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) note2 (
+	.clock	   (CLOCK_50),
+	.resetn	   (resetn),
+	.enable	   (n2_en),
+	.x				(90),
+	.y				(320 - fast_counter),
+	.color	   (note_color2),
+	.VGA_x	   (note2_x),
+	.VGA_y	   (note2_y),
+	.VGA_color  (note2_color),
+	.VGA_write  (note2_write),
+	.done		   (note2_done)
+);
+
+note_graphic #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) note3 (
+	.clock	   (CLOCK_50),
+	.resetn	   (resetn),
+	.enable	   (n3_en),
+	.x				(170),
+	.y				(320 - fast_counter),
+	.color	   (note_color3),
+	.VGA_x	   (note3_x),
+	.VGA_y	   (note3_y),
+	.VGA_color  (note3_color),
+	.VGA_write  (note3_write),
+	.done		   (note3_done)
+);
+
+note_graphic #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) note4 (
+	.clock	   (CLOCK_50),
+	.resetn	   (resetn),
+	.enable	   (n4_en),
+	.x				(250),
+	.y				(320 - fast_counter),
+	.color	   (note_color4),
+	.VGA_x	   (note4_x),
+	.VGA_y	   (note4_y),
+	.VGA_color  (note4_color),
+	.VGA_write  (note4_write),
+	.done		   (note4_done)
+);
+
+vga_adapter #(
+	.RESOLUTION	 (RESOLUTION),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) VGA (
+	.resetn		 (resetn),
+	.clock		 (CLOCK_50),
+	.color		 (MUX_color),
+	.x				 (MUX_x),
+	.y				 (MUX_y),
+	.write		 (MUX_write),
+	.VGA_R		 (VGA_R),
+	.VGA_G		 (VGA_G),
+	.VGA_B		 (VGA_B),
+	.VGA_HS		 (VGA_HS),
+	.VGA_VS		 (VGA_VS),
+	.VGA_BLANK_N (VGA_BLANK_N),
+	.VGA_SYNC_N	 (VGA_SYNC_N),
+	.VGA_CLK		 (VGA_CLK)
+);
+
 endmodule
