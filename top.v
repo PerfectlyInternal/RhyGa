@@ -33,7 +33,7 @@ module top(
 // Number of columns
 localparam NUM_COLS = 2;
 // Maximum number of notes in column
-localparam MAX_NOTES_COLUMN = 4;
+localparam MAX_NOTES_COLUMN = 2;
 	
 /* --- Ports --- */
 input			CLOCK_50;
@@ -64,12 +64,10 @@ output 	[9:0] LEDR;
 wire resetn = KEY[0];
 wire enable = SW[9];
 
-wire note_addr;
-wire note_pos;
+wire [3:0] note_addr;
+wire [8:0] note_pos;
 
-/*****************************************************************************
- *                              Internal Modules                             *
- *****************************************************************************/
+/* --- Modules --- */
 game_logic #(
 	.NUM_COLS			(NUM_COLS),
 	.MAX_NOTES_COLUMN	(MAX_NOTES_COLUMN)

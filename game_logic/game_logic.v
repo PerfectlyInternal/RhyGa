@@ -2,7 +2,7 @@ module game_logic #(
 	// Number of columns
 	parameter NUM_COLS = 2,
 	// Maximum number of notes in column
-	parameter MAX_NOTES_COLUMN = 4,
+	parameter MAX_NOTES_COLUMN = 2,
 	// At what point the note should be off screen
 	parameter END_POSITION = 320
 ) (

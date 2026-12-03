@@ -23,6 +23,9 @@ module display #(
 	clock,
 	resetn,
 	
+	note_addr,
+	note_pos,
+	
 	LEDR,
 	HEX3, HEX2, HEX1, HEX0,
 	
@@ -38,6 +41,9 @@ localparam nY = $clog2(RESOLUTION_Y);
 /* --- Ports -- */
 input clock;
 input	resetn;
+
+input [nY-1:0] note_pos;
+output [3:0] note_addr;
 
 output [9:0] LEDR;
 output [6:0] HEX3, HEX2, HEX1, HEX0;

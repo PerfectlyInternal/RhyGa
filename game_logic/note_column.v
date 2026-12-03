@@ -143,6 +143,7 @@ always @(*)
 						else
 							score <= BAD;
 						active_notes[lowest_note] <= 0;
+						// shift note order down
 						note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
 						n_active_notes <= n_active_notes - 1;
 					end else
