@@ -1,6 +1,4 @@
 module note_logic #(
-	// Number of bits needed to represent vertical position
-	parameter POSITION_BITS = 9,
 	// At what point the note should be off screen
 	parameter END_POSITION = 360
 ) (
@@ -13,6 +11,9 @@ module note_logic #(
 	done,
 	position
 );
+/* --- Local parameters --- */
+localparam POSITION_BITS = $clog2(END_POSITION);
+
 /* --- Ports --- */
 input clock;
 input resetn;
