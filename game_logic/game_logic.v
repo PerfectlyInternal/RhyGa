@@ -2,7 +2,7 @@ module game_logic #(
 	// Number of columns
 	parameter NUM_COLS = 2,
 	// Maximum number of notes in column
-	parameter MAX_NOTES_COLUMN = 2,
+	parameter MAX_NOTES_COLUMN = 4,
 	// At what point the note should be off screen
 	parameter END_POSITION = 320
 ) (
@@ -41,6 +41,14 @@ wire [(NUM_COLS*SCORE_BITS)-1:0] scores;
 reg [NUM_COLS-1:0] spawn_notes;
 reg [(NUM_COLS*POSITION_BITS)-1:0] spawn_note_speeds;
 
+reg [15:0] next_note_msec_cnt;
+reg [15:0] next_note_addr;
+wire next_note_rollover;
+wire [31:0] next_note_data;
+wire [15:0] next_note_time;
+wire [POSITION_BITS-1:0] next_note_speed;
+wire [COL_BITS-1:0] next_note_col;
+
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
@@ -50,15 +58,19 @@ assign playing = state == PLAY;
 assign note_col = note_addr[COL_BITS+IDX_BITS-1 -: COL_BITS];
 assign note_idx = note_addr[IDX_BITS-1:0];
 
+assign next_note_rollover = next_note_msec_cnt >= next_note_time;
+
 /* --- FSM state declaration --- */
-parameter RESET = 0, MAIN_MENU = 1, PLAY = 2, GAME_OVER = 3;
+parameter RESET = 0, MAIN_MENU = 1, PLAY = 2, INC_ADDR = 3, SPAWN = 4, GAME_OVER = 5;
 
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
 		RESET:		state_D <= MAIN_MENU;
 		MAIN_MENU:	state_D <= any_pressed ? PLAY : MAIN_MENU;
-		PLAY:			state_D <= PLAY;
+		PLAY:			state_D <= next_note_rollover ? INC_ADDR : PLAY;
+		INC_ADDR:	state_D <= SPAWN;
+		SPAWN:		state_D <= PLAY;
 		GAME_OVER:	state_D <= GAME_OVER;
 	endcase
 
@@ -74,11 +86,42 @@ always @(*)
 	case (state)
 		RESET: ;
 		MAIN_MENU: ;
-		PLAY: ;
+		PLAY: begin
+				spawn_notes[next_note_col] <= 0;
+				if (clock_1KHz)
+					next_note_msec_cnt <= next_note_msec_cnt + 1;
+			end
+		INC_ADDR: begin
+				next_note_addr <= next_note_addr + 1;
+			end
+		SPAWN: begin
+				spawn_notes[next_note_col] <= 1;
+				spawn_note_speeds[(next_note_col+1)*POSITION_BITS-1 -: POSITION_BITS] <= next_note_speed;
+			end
 		GAME_OVER: ;
 	endcase
 		
 /* --- Modules --- */
+clock_counter #(
+	.bits (13),
+	// 1KHz counter
+	.n		(5000)
+) C1 (
+	.clock	 (clock),
+	.resetn	 (resetn),
+	.enable	 (playing),
+	.rollover (clock_1KHz),
+	.Q			 ()
+);
+
+note_loader (
+	.clock	(clock),
+	.address	(next_note_address),
+	.data		( ),
+	.wren		(1),
+	.q			(next_note_data)
+);
+
 genvar n;
 generate
 	for (n = 0; n < NUM_COLS; n = n + 1) begin : cols
