@@ -1,16 +1,16 @@
 module note_column #(
 	// Maximum number of notes in column
-	parameter MAX_NOTES = 4;
+	parameter MAX_NOTES = 4,
 	// At what point the note should be off screen
-	parameter END_POSITION = 320;
+	parameter END_POSITION = 320,
 	// At what point the notes should be possible to score
-	parameter SCORE_POSITION = 200;
+	parameter SCORE_POSITION = 200,
 	// Error thresholds for scoring
-	parameter PERFECT_TOLERANCE = 10;
-	parameter GOOD_TOLERANCE = 25;
-	parameter BAD_TOLERANCE = 50;
+	parameter PERFECT_TOLERANCE = 10,
+	parameter GOOD_TOLERANCE = 25,
+	parameter BAD_TOLERANCE = 50,
 	// Number of bits needed to represent score
-	parameter SCORE_BITS = 2;
+	parameter SCORE_BITS = 2,
 	// Scoring outputs
 	parameter MISS = 0,
 	parameter BAD = 1,
@@ -57,8 +57,8 @@ wire [MAX_NOTES_BITS-1:0]	lowest_note;
 
 wire [POSITION_BITS-1:0]	lowest_note_error;
 
-reg [MAX_NOTES_BITS-1:0] n_active_notes;
-reg [MAX_NOTES-1:0] active_notes;
+reg [MAX_NOTES_BITS-1:0]	n_active_notes;
+reg [MAX_NOTES-1:0] 			active_notes;
 reg [(MAX_NOTES*MAX_NOTES_BITS)-1:0] note_order;
 
 reg [2:0] state, state_D;
@@ -141,9 +141,9 @@ always @(*)
 						else if (lowest_note_error < GOOD_TOLERANCE)
 							score <= GOOD;
 						else
-							score <= GOOD;
+							score <= BAD;
 						active_notes[lowest_note] <= 0;
-						note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
+						note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
 						n_active_notes <= n_active_notes - 1;
 					end else
 						score <= MISS;
