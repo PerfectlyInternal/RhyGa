@@ -1,55 +1,44 @@
 module tone_generator(
-	// Inputs
-	CLOCK_50,
-	
+	clock,
 	enable,
-	
 	shape,
 	period,
-	
-	// Outputs
 	audio_out
 );
 
-/*****************************************************************************
- *                           Parameter Declarations                          *
- *****************************************************************************/
-
+/* --- Parameters --- */
 parameter NONE = 2'b00, SQUARE = 2'b01, TRIANGLE = 2'b10, SAWTOOTH = 2'b11;
 
 parameter MAX_SAMPLE = 32'd10000000;
 
-/*****************************************************************************
- *                             Port Declarations                             *
- *****************************************************************************/
-// Inputs
-input				CLOCK_50;
-
+/* --- Ports --- */
+input				clock;
 input				enable;
 
 input	[1:0]		shape;
 input [18:0]	period;
 
-// Outputs
 output [31:0]	audio_out;
 
-/*****************************************************************************
- *                 Internal Wires and Registers Declarations                 *
- *****************************************************************************/
-// Wires
+/* --- Internal Wires & Registers --- */
 wire	[31:0]	wave_portion;
 wire				wave_side;
 
-// Registers
 reg	[18:0]	frequency_divider = 19'b0;
 reg	[31:0]	sample = 32'b0;
 
-/*****************************************************************************
- *                             Sequential Logic                              *
- *****************************************************************************/
+/* --- Wire assignments --- */
+// Ranges from 0 to MAX_SAMPLE over the course of one half period, sync'd to the wave side.
+assign wave_portion = (MAX_SAMPLE * frequency_divider / (period / 2));
+// 0 in the first half of the period, 1 in the second half.
+assign wave_side = frequency_divider > (period / 2);
+
+assign audio_out = enable ? sample : 32'b0;
+
+/* --- Sequential Logic --- */
 
 // Divide the 50 MHz clock down to the set output frequency
-always @(posedge CLOCK_50) begin
+always @(posedge clock) begin
 	if(frequency_divider == period) begin
 		frequency_divider <= 0;
 	end else frequency_divider <= frequency_divider + 1;
@@ -64,16 +53,5 @@ always @(frequency_divider) begin
 		SAWTOOTH: sample <= wave_side ? -MAX_SAMPLE + wave_portion : 0 + wave_portion;
 	endcase
 end
-
-/*****************************************************************************
- *                            Combinational Logic                            *
- *****************************************************************************/
-
-// Ranges from 0 to MAX_SAMPLE over the course of one half period, sync'd to the wave side.
-assign wave_portion = (MAX_SAMPLE * frequency_divider / (period / 2));
-// 0 in the first half of the period, 1 in the second half.
-assign wave_side = frequency_divider > (period / 2);
-
-assign audio_out = enable ? sample : 32'b0;
 
 endmodule

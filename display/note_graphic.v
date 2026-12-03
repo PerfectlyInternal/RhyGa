@@ -26,7 +26,7 @@ module note_graphic #(
 	VGA_y,
 	VGA_color,
 	VGA_write,
-	done,
+	done
 );
 /* --- Ports --- */
 input clock;

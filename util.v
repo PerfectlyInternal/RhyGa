@@ -1,3 +1,26 @@
+module prio_encoder #(
+	parameter in_bits = 8
+) (
+	in,
+	out
+);
+	parameter out_bits=$clog2(in_bits);
+
+	input wire [(in_bits-1):0] in;
+	output wor [(out_bits-1):0] out;
+	 
+	genvar gi, gj;
+	generate
+		for(gi = 0; gi < in_bits; gi = gi + 1 ) begin : bi_gen
+			for(gj = 0; gj < out_bits; gj = gj + 1 ) begin : bj_gen
+				if (gi[gj]) begin
+					assign out[gj] = in[gi];
+				end
+			end	
+		end
+	endgenerate
+endmodule
+
 module clock_counter #(
 	parameter bits = 32,
 	parameter n 	= 50000000

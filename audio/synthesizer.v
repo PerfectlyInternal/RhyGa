@@ -1,56 +1,37 @@
 module synthesizer(
-	// Inputs
-	CLOCK_50,
-	reset,
+	clock,
+	resetn,
 	enable,
 
 	AUD_ADCDAT,
-
-	// Bidirectionals
 	AUD_BCLK,
 	AUD_ADCLRCK,
 	AUD_DACLRCK,
-
-	FPGA_I2C_SDAT,
-
-	// Outputs
 	AUD_XCK,
 	AUD_DACDAT,
-
+	
+	FPGA_I2C_SDAT,
 	FPGA_I2C_SCLK
 );
-
-/*****************************************************************************
- *                           Parameter Declarations                          *
- *****************************************************************************/
- 
-/*****************************************************************************
- *                             Port Declarations                             *
- *****************************************************************************/
-// Inputs
-input			CLOCK_50;
-input			reset;
+/* --- Ports --- */
+input			clock;
+input			resetn;
 input			enable;
 
 input			AUD_ADCDAT;
 
-// Bidirectionals
 inout 		AUD_BCLK;
 inout 		AUD_ADCLRCK;
 inout 		AUD_DACLRCK;
 
 inout 		FPGA_I2C_SDAT;
 
-// Outputs
 output		AUD_XCK;
 output		AUD_DACDAT;
 
 output		FPGA_I2C_SCLK;
 
-/*****************************************************************************
- *                 Internal Wires and Registers Declarations                 *
- *****************************************************************************/
-// Wires
+/* --- Internal wires & registers --- */
 wire				audio_out_allowed;
 wire	[31:0]	audio_out; // Only one channel, no L/R
 wire				write_audio_out;
@@ -63,18 +44,14 @@ wire	[19:0]	note_tone  = note_data[19:0];
 wire	[9:0]		note_time  = note_data[29:20];
 wire	[1:0]		note_shape = note_data[31:30];
 
-// Registers
 reg	[31:0]	note_address;
 
 reg	[31:0]	msec_timer;
 reg	[15:0]	msec_cnt;
 
-/*****************************************************************************
- *                             Sequential Logic                              *
- *****************************************************************************/
-
-always @(posedge CLOCK_50) begin
-	if(reset) begin
+/* --- Sequential Logic --- */
+always @(posedge clock) begin
+	if(~resetn) begin
 		note_address <= 0;
 		msec_cnt <= 0;
 		msec_timer <= 0;
@@ -91,19 +68,13 @@ always @(posedge CLOCK_50) begin
 	end
 end
 
-/*****************************************************************************
- *                            Combinational Logic                            *
- *****************************************************************************/
-
+/* --- Wire assignments --- */
 assign audio_out 			= ch1_out;
 assign write_audio_out	= audio_out_allowed;
 
-/*****************************************************************************
- *                              Internal Modules                             *
- *****************************************************************************/
-
+/* --- Modules --- */
 music_loader music_loader (
-	.clock	(CLOCK_50),
+	.clock	(clock),
 	.address	(note_address),
 	.data		( ),
 	.wren		(1'b0),
@@ -111,7 +82,7 @@ music_loader music_loader (
 );
  
 tone_generator channel_1 (
-	.CLOCK_50	(CLOCK_50),
+	.clock		(clock),
 	.enable		(enable),
 	.shape		(note_shape),
 	.period		(note_tone),
@@ -119,7 +90,7 @@ tone_generator channel_1 (
 );
 
 tone_generator channel_2 (
-	.CLOCK_50	(CLOCK_50),
+	.clock		(clock),
 	.enable		(enable),
 	.shape		(2'b01),
 	.period		({18'd13000}),
@@ -127,32 +98,22 @@ tone_generator channel_2 (
 );
 
 Audio_Controller Audio_Controller (
-	// Inputs
-	.CLOCK_50						(CLOCK_50),
-	.reset							(reset),
-
+	.CLOCK_50						(clock),
+	.reset							(~resetn),
 	.clear_audio_in_memory		(),
 	.read_audio_in					(),
-	
 	.clear_audio_out_memory		(),
 	.left_channel_audio_out		(audio_out),
 	.right_channel_audio_out	(audio_out),
 	.write_audio_out				(write_audio_out),
-
 	.AUD_ADCDAT						(AUD_ADCDAT),
-
-	// Bidirectionals
 	.AUD_BCLK						(AUD_BCLK),
 	.AUD_ADCLRCK					(AUD_ADCLRCK),
 	.AUD_DACLRCK					(AUD_DACLRCK),
-
-	// Outputs
 	.audio_in_available			(),
 	.left_channel_audio_in		(),
 	.right_channel_audio_in		(),
-
 	.audio_out_allowed			(audio_out_allowed),
-
 	.AUD_XCK							(AUD_XCK),
 	.AUD_DACDAT						(AUD_DACDAT)
 );
@@ -160,8 +121,8 @@ Audio_Controller Audio_Controller (
 avconf #(.USE_MIC_INPUT(0)) avc (
 	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK),
 	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
-	.CLOCK_50		(CLOCK_50),
-	.reset			(reset)
+	.CLOCK_50		(clock),
+	.reset			(~resetn)
 );
 	
 endmodule

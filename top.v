@@ -29,18 +29,19 @@ module top(
 	HEX3, HEX2, HEX1, HEX0,
 	LEDR
 );
-
-/*****************************************************************************
- *                             Port Declarations                             *
- *****************************************************************************/
-// Inputs
+/* --- Local parameters --- */
+// Number of columns
+localparam NUM_COLS = 2;
+// Maximum number of notes in column
+localparam MAX_NOTES_COLUMN = 4;
+	
+/* --- Ports --- */
 input			CLOCK_50;
 input [3:0]	KEY;
 input [9:0]	SW;
 
 input			AUD_ADCDAT;
 
-// Bidirectionals
 inout 	AUD_BCLK;
 inout 	AUD_ADCLRCK;
 inout 	AUD_DACLRCK;
@@ -49,7 +50,6 @@ inout 	FPGA_I2C_SDAT;
 inout		PS2_CLK;
 inout		PS2_DAT;
 
-// Outputs
 output	[7:0] VGA_R, VGA_G, VGA_B;
 output			VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N, VGA_CLK;
 
@@ -60,23 +60,45 @@ output		FPGA_I2C_SCLK;
 output	[6:0]	HEX3, HEX2, HEX1, HEX0;
 output 	[9:0] LEDR;
 
-wire reset = ~KEY[0];
+/* --- Internal Wires --- */
+wire resetn = KEY[0];
 wire enable = SW[9];
+
+wire note_addr;
+wire note_pos;
 
 /*****************************************************************************
  *                              Internal Modules                             *
  *****************************************************************************/
+game_logic #(
+	.NUM_COLS			(NUM_COLS),
+	.MAX_NOTES_COLUMN	(MAX_NOTES_COLUMN)
+) game_logic (
+	.clock		(CLOCK_50),
+	.resetn		(resetn),
+	.keys			(KEY),
+	.note_addr	(note_addr),
+	.note_pos	(note_pos)
+);
 
 display display (
-	CLOCK_50,
-	SW,
-	KEY,
-	LEDR,
-	HEX3, HEX2, HEX1, HEX0,
-	VGA_R, VGA_G, VGA_B,
-   VGA_HS, VGA_VS,
-	VGA_BLANK_N, VGA_SYNC_N,
-	VGA_CLK
+	.clock		(CLOCK_50),
+	.resetn		(resetn),
+	.note_addr	(note_addr),
+	.note_pos	(note_pos),
+	.LEDR			(LEDR),
+	.HEX3			(HEX3),
+	.HEX2			(HEX2),
+	.HEX1			(HEX1),
+	.HEX0			(HEX0),
+	.VGA_R		(VGA_R),
+	.VGA_G		(VGA_G),
+	.VGA_B		(VGA_B),
+   .VGA_HS		(VGA_HS),
+	.VGA_VS		(VGA_VS),
+	.VGA_BLANK_N(VGA_BLANK_N),
+	.VGA_SYNC_N	(VGA_SYNC_N),
+	.VGA_CLK		(VGA_CLK)
 );
 
 //keyboard keyboard (
@@ -92,25 +114,16 @@ display display (
 synthesizer synthesizer (
 	// Inputs
 	.CLOCK_50		(CLOCK_50),
-	.reset			(reset),
+	.resetn			(resetn),
 	.enable			(enable),
-
 	.AUD_ADCDAT		(AUD_ADCDAT),
-
-	// Bidirectionals
 	.AUD_BCLK		(AUD_BCLK),
 	.AUD_ADCLRCK	(AUD_ADCLRCK),
 	.AUD_DACLRCK	(AUD_DACLRCK),
-
-	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
-
-	// Outputs
 	.AUD_XCK			(AUD_XCK),
 	.AUD_DACDAT		(AUD_DACDAT),
-
-	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK),
-	
-	.LEDR				()
+	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
+	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
 );
 
 endmodule

@@ -14,17 +14,15 @@ gets the first note to fall; when SW[0] is OFF, clicking KEY2 gets the second no
 
 module display #(
    // Specify VGA resolution.
-   parameter RESOLUTION = "320x240", // "640x480" "320x240" "160x120"
+	parameter RESOLUTION = "320x240",
+   parameter RESOLUTION_X = 320,
+	parameter RESOLUTION_Y = 240,
    // default color depth. Specify a color in top.v
-   parameter COLOR_DEPTH = 9, // 9 6 3
-   // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
-   parameter nX = 9,
-   // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
-   parameter nY = 9
+   parameter COLOR_DEPTH = 9
 ) (
-	CLOCK_50,
-	SW,
-	KEY,
+	clock,
+	resetn,
+	
 	LEDR,
 	HEX3, HEX2, HEX1, HEX0,
 	
@@ -33,22 +31,25 @@ module display #(
 	VGA_BLANK_N, VGA_SYNC_N,
 	VGA_CLK
 );
+/* --- Local Parameters --- */
+localparam nX = $clog2(RESOLUTION_X);
+localparam nY = $clog2(RESOLUTION_Y);
+
 /* --- Ports -- */
-input  CLOCK_50;    
-input  [9:0] SW;
-input  [3:0] KEY;
+input clock;
+input	resetn;
+
 output [9:0] LEDR;
 output [6:0] HEX3, HEX2, HEX1, HEX0;
+
 output [7:0] VGA_R, VGA_G, VGA_B;
 output VGA_HS, VGA_VS;
 output VGA_BLANK_N, VGA_SYNC_N;
 output VGA_CLK;
 
 /* --- Parameters --- */
-parameter X_size = 9'd320, Y_size = 9'd240;
-
 parameter note_width = 8'd60, note_height = 8'd30;
-parameter line_width = X_size, line_height = 8'd4, line_pos = 9'd200;
+parameter line_width = RESOLUTION_X, line_height = 8'd2, line_pos = 9'd200;
 
 parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
 parameter [COLOR_DEPTH-1:0] note_color1 = 9'b000100111; // blue
@@ -77,8 +78,6 @@ wire [7:0]  fast_counter;
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
-assign resetn		= KEY[0];
-
 assign line_en = (state == DRAW_LINE);
 assign n1_en	= (state == DRAW_NOTE1);
 assign n2_en	= (state == DRAW_NOTE2);
@@ -101,15 +100,15 @@ always @ (*)
 	case (state)
 		IDLE:			state_D <= DRAW_LINE;
 		DRAW_LINE:	state_D <= line_done   ? DRAW_NOTE1 : DRAW_LINE;
-		DRAW_NOTE1:	state_D <= note1_done  ? DRAW_NOTE2 : DRAW_NOTE1;
-		DRAW_NOTE2:	state_D <= note2_done  ? DRAW_NOTE3 : DRAW_NOTE2;
-		DRAW_NOTE3:	state_D <= note3_done  ? DRAW_NOTE4 : DRAW_NOTE3;
-		DRAW_NOTE4:	state_D <= note4_done  ? DRAW_LINE : DRAW_NOTE4;
+		DRAW_NOTE1:	state_D <= n1_done  ? DRAW_NOTE2 : DRAW_NOTE1;
+		DRAW_NOTE2:	state_D <= n2_done  ? DRAW_NOTE3 : DRAW_NOTE2;
+		DRAW_NOTE3:	state_D <= n3_done  ? DRAW_NOTE4 : DRAW_NOTE3;
+		DRAW_NOTE4:	state_D <= n4_done  ? DRAW_LINE : DRAW_NOTE4;
 		DONE:			state_D <= IDLE;
 	endcase
 
 /* --- FSM Flip Flop --- */
-always @(posedge CLOCK_50)
+always @(posedge clock)
 	if (~resetn)
 		state <= IDLE;
 	else
@@ -133,7 +132,7 @@ clock_counter #(
 	// 1Hz counter
 	.n		(26'd1000000)
 ) C1 (
-	.clock	 (CLOCK_50),
+	.clock	 (clock),
 	.resetn	 (resetn),
 	.enable	 (1),
 	.rollover (enable_10Hz),
@@ -141,9 +140,8 @@ clock_counter #(
 );
 
 clock_counter #(
-	.bits (9),
-	// 1Hz counter
-	.n		(9'd320)
+	.bits (nY),
+	.n		(RESOLUTION_Y)
 ) C2 (
 	.clock	 (enable_10Hz),
 	.resetn	 (resetn),
@@ -156,7 +154,7 @@ line #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) line01 (
-	.clock	  (CLOCK_50),
+	.clock	  (clock),
 	.resetn	  (resetn),
 	.enable	  (line_en),
 	.color	  (judge_color),
@@ -171,7 +169,7 @@ note_graphic #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note1 (
-	.clock		(CLOCK_50),
+	.clock		(clock),
 	.resetn		(resetn),
 	.enable		(n1_en),
 	.x				(10),
@@ -181,14 +179,14 @@ note_graphic #(
 	.VGA_y	 	(note1_y),
 	.VGA_color	(note1_color),
 	.VGA_write	(note1_write),
-	.done		 	(note1_done)
+	.done		 	(n1_done)
 );
 
 note_graphic #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note2 (
-	.clock	   (CLOCK_50),
+	.clock	   (clock),
 	.resetn	   (resetn),
 	.enable	   (n2_en),
 	.x				(90),
@@ -198,14 +196,14 @@ note_graphic #(
 	.VGA_y	   (note2_y),
 	.VGA_color  (note2_color),
 	.VGA_write  (note2_write),
-	.done		   (note2_done)
+	.done		   (n2_done)
 );
 
 note_graphic #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note3 (
-	.clock	   (CLOCK_50),
+	.clock	   (clock),
 	.resetn	   (resetn),
 	.enable	   (n3_en),
 	.x				(170),
@@ -215,14 +213,14 @@ note_graphic #(
 	.VGA_y	   (note3_y),
 	.VGA_color  (note3_color),
 	.VGA_write  (note3_write),
-	.done		   (note3_done)
+	.done		   (n3_done)
 );
 
 note_graphic #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note4 (
-	.clock	   (CLOCK_50),
+	.clock	   (clock),
 	.resetn	   (resetn),
 	.enable	   (n4_en),
 	.x				(250),
@@ -232,7 +230,7 @@ note_graphic #(
 	.VGA_y	   (note4_y),
 	.VGA_color  (note4_color),
 	.VGA_write  (note4_write),
-	.done		   (note4_done)
+	.done		   (n4_done)
 );
 
 vga_adapter #(
@@ -240,7 +238,7 @@ vga_adapter #(
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) VGA (
 	.resetn		 (resetn),
-	.clock		 (CLOCK_50),
+	.clock		 (clock),
 	.color		 (MUX_color),
 	.x				 (MUX_x),
 	.y				 (MUX_y),
