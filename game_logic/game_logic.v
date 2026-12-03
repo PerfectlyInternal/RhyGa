@@ -16,6 +16,7 @@ module game_logic #(
 localparam COL_BITS = $clog2(NUM_COLS);
 localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
 localparam POSITION_BITS = $clog2(END_POSITION);
+localparam SCORE_BITS = 2;
 
 /* --- Ports --- */
 input clock;
@@ -33,6 +34,12 @@ wire playing;
 
 wire note_col;
 wire note_idx;
+
+wire [NUM_COLS-1:0] score_ens;
+wire [(NUM_COLS*SCORE_BITS)-1:0] scores;
+
+reg [NUM_COLS-1:0] spawn_notes;
+reg [(NUM_COLS*POSITION_BITS)-1:0] spawn_note_speeds;
 
 reg [2:0] state, state_D;
 
@@ -75,25 +82,19 @@ always @(*)
 genvar n;
 generate
 	for (n = 0; n < NUM_COLS; n = n + 1) begin : cols
-		reg spawn_note;
-		reg [POSITION_BITS-1:0] spawn_note_speed;
-		wire [POSITION_BITS-1:0] note_pos;
-		wire score_en;
-		wire [1:0] score;
-		
 		note_column #(
 			.MAX_NOTES	(MAX_NOTES_COLUMN)
 		) col (
 			.clock				(clock),
 			.resetn				(resetn),
 			.enable				(playing),
-			.spawn_note			(spawn_note),
-			.spawn_note_speed	(spawn_note_speed),
+			.spawn_note			(spawn_notes[n]),
+			.spawn_note_speed	(spawn_note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.key					(keys[n]),
-			.note_addr			(note_idx),
+			.note_idx			(note_idx),
 			.note_pos			(note_pos),
-			.score_en			(score_en),
-			.score				(score)
+			.score_en			(score_ens[n]),
+			.score				(scores[(n+1)*SCORE_BITS-1 -: SCORE_BITS])
 		);
 	end
 endgenerate
