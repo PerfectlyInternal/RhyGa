@@ -80,9 +80,10 @@ generate
 		wire [POSITION_BITS-1:0] note_pos;
 		wire score_en;
 		wire [1:0] score;
+		
 		note_column #(
 			.MAX_NOTES	(MAX_NOTES_COLUMN)
-		) col0 (
+		) col (
 			.clock				(clock),
 			.resetn				(resetn),
 			.enable				(playing),

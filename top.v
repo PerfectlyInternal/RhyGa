@@ -113,7 +113,7 @@ display display (
 
 synthesizer synthesizer (
 	// Inputs
-	.CLOCK_50		(CLOCK_50),
+	.clock			(CLOCK_50),
 	.resetn			(resetn),
 	.enable			(enable),
 	.AUD_ADCDAT		(AUD_ADCDAT),
