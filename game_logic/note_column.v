@@ -90,7 +90,7 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-integer i;
+integer i, j;
 always @(*)
 	case (state)
 		RESET: begin
@@ -113,7 +113,7 @@ always @(*)
 					n_active_notes <= n_active_notes - 1;
 				end
 				// Reset all inactive notes
-				for (i = 0; i < MAX_NOTES; i = i + 1) begin
+				for (j = 0; j < MAX_NOTES; j = j + 1) begin
 					if (~active_notes[i]) begin
 						notes[i].restart <= 1;
 						notes[i].start <= 0;
