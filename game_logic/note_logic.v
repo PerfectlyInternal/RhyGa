@@ -5,7 +5,6 @@ module note_logic #(
 	clock,
 	resetn,
 	restart,
-	start,
 	step,
 	speed,
 	done,
@@ -19,7 +18,6 @@ input clock;
 input resetn;
 
 input restart; // pull high to put the note back at the start
-input start; // pull high to start moving the note
 input step; // pull high to allow the note to take a step
 
 input [POSITION_BITS-1:0] speed; // how many pixels the note steps each time
@@ -40,7 +38,7 @@ localparam IDLE = 0, RUN = 1, DONE = 2;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE:	state_D <= start ? RUN : IDLE;
+		IDLE:	state_D <= ~restart ? RUN : IDLE;
 		RUN:	state_D <= position >= END_POSITION ? DONE : restart ? IDLE : RUN;
 		DONE:	state_D <= restart ? IDLE : DONE;
 	endcase

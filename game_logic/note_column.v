@@ -65,7 +65,6 @@ wire [MAX_NOTES*POSITION_BITS-1:0] note_positions;
 wire [MAX_NOTES-1:0] note_dones;
 
 reg [MAX_NOTES*POSITION_BITS-1:0] note_speeds;
-reg [MAX_NOTES-1:0] note_starts;
 
 reg [MAX_NOTES_BITS-1:0]	n_active_notes;
 reg [MAX_NOTES-1:0] 			active_notes;
@@ -115,9 +114,6 @@ always @(posedge clock) begin
 			score <= 0;
 			note_order <= 0;
 			note_speeds <= 0;
-			for (i = 0; i < MAX_NOTES; i = i + 1) begin
-				note_starts[i] <= 1'b0;
-			end
 		end
 		IDLE:	;
 		RUN: begin
@@ -129,17 +125,10 @@ always @(posedge clock) begin
 				note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
 				n_active_notes <= n_active_notes - 1;
 			end
-			// Reset all inactive notes
-			for (j = 0; j < MAX_NOTES; j = j + 1) begin
-				if (~active_notes[j]) begin
-					note_starts[j] <= 1'b0;
-				end
-			end
 		end
 		SPAWN: begin
 			// Find first inactive note and spawn it
 			note_speeds[(first_inactive_note+1)*POSITION_BITS-1 -: POSITION_BITS] <= spawn_note_speed;
-			note_starts[first_inactive_note] <= 1'b1;
 			active_notes[first_inactive_note] <= 1'b1;
 			note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			n_active_notes <= n_active_notes + 1'b1;
@@ -198,7 +187,6 @@ generate
 			.clock	(clock),
 			.resetn	(resetn),
 			.restart	(~active_notes[n]),
-			.start	(note_starts[n]),
 			.step		(clock_50Hz),
 			.speed	(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.done		(note_dones[n]),
