@@ -130,7 +130,7 @@ always @(posedge clock) begin
 			spawn_notes <= 0;
 			for (i = 0; i < NUM_COLS; i = i + 1) begin
 				if (score_ens[i] && scores[(i+1)*RANK_BITS-1 -: RANK_BITS] > 0)
-					// 2x score per rank, starting at 0x10 for BAD and up to 0x40 for perfect
+					// 2x score per rank, starting at 0x10 for BAD and up to 0x40 for PERFECT
 					score = score + (8 << scores[(i+1)*RANK_BITS-1 -: RANK_BITS]);
 			end
 		end
