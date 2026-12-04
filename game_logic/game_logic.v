@@ -13,7 +13,8 @@ module game_logic #(
 	note_idx,
 	note_active,
 	note_pos,
-	note_speed
+	note_speed,
+	LEDR
 );
 /* --- Parameters --- */
 localparam COL_BITS = $clog2(NUM_COLS);
@@ -33,6 +34,8 @@ input [IDX_BITS-1:0] note_idx;
 output wire note_active;
 output wire [POSITION_BITS-1:0] note_pos;
 output wire [POSITION_BITS-1:0] note_speed;
+
+output wire [2:0] LEDR = state;
 
 /* --- Internal wires & registers --- */
 wire clock_1KHz;
@@ -61,7 +64,7 @@ reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
 assign any_pressed = keys != 'b1111;
-assign playing = state == PLAY;
+assign playing = (state == PLAY);
 
 assign note_active =	note_actives[note_col];
 assign note_pos = 	note_poss[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
@@ -126,12 +129,12 @@ end
 /* --- Modules --- */
 clock_counter #(
 	.bits (16),
-	// 1KHz counter
-	.n		(50000)
+	// 1 KHz counter
+	.n		(16'd50000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
-	.enable	 (playing),
+	.enable	 (1'b1),
 	.rollover (clock_1KHz),
 	.Q			 ( )
 );

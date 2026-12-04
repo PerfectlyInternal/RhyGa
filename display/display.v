@@ -68,7 +68,7 @@ input [nY-1:0] note_speed;
 output reg [COL_BITS-1:0] note_col;
 output reg [IDX_BITS-1:0] note_idx;
 
-output [9:0] LEDR;
+output [6:0] LEDR;
 output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0;
 
 output [7:0] VGA_R, VGA_G, VGA_B;
@@ -186,10 +186,33 @@ always @ (posedge clock)
 	endcase
 
 /* --- Modules --- */
+clock_counter #(
+	.bits (20),
+	// 50 Hz counter
+	.n		(20'd1000000)
+) C1 (
+	.clock	 (clock),
+	.resetn	 (resetn),
+	.enable	 (1'b1),
+	.rollover (clock_50Hz),
+	.Q			 ( ),
+);
+wire [7:0] count_50Hz;
+clock_counter #(
+	.bits (8),
+	// 50 Hz counter
+	.n		(8'd255)
+) C2 (
+	.clock	 (clock_50Hz),
+	.resetn	 (resetn),
+	.enable	 (1'b1),
+	.rollover ( ),
+	.Q			 (count_50Hz),
+);
 hex7seg H0 (note_idx, HEX0);
 hex7seg H1 (note_col, HEX1);
-hex7seg H2 (note_speed[3:0], HEX2);
-hex7seg H3 (note_speed[7:4], HEX3);
+hex7seg H2 (count_50Hz[3:0], HEX2);
+hex7seg H3 (count_50Hz[7:4], HEX3);
 hex7seg H4 (note_pos[3:0],   HEX4);
 hex7seg H5 (note_pos[7:4],   HEX5);
 

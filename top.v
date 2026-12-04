@@ -82,7 +82,8 @@ game_logic #(
 	.note_idx	(note_idx),
 	.note_active(note_active),
 	.note_pos	(note_pos),
-	.note_speed	(note_speed)
+	.note_speed	(note_speed),
+	.LEDR			(LEDR[9:7])
 );
 
 display display (
@@ -93,7 +94,7 @@ display display (
 	.note_active(note_active),
 	.note_pos	(note_pos),
 	.note_speed	(note_speed),
-	.LEDR			(LEDR),
+	.LEDR			(LEDR[6:0]),
 	.HEX5			(HEX5),
 	.HEX4			(HEX4),
 	.HEX3			(HEX3),

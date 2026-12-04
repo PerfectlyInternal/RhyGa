@@ -167,15 +167,15 @@ prio_encoder #(
 );
 
 clock_counter #(
-	.bits (32),
-	// 50Hz counter
-	.n		(1000000)
+	.bits (20),
+	// 50 Hz counter
+	.n		(20'd10000000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
 	.enable	 (1'b1),
 	.rollover (clock_50Hz),
-	.Q			 ()
+	.Q			 ( ),
 );
 
 genvar n;
