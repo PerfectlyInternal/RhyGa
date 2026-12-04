@@ -4,7 +4,6 @@ module note_logic #(
 ) (
 	clock,
 	resetn,
-	restart,
 	step,
 	speed,
 	done,
