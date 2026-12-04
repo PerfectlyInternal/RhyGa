@@ -1,18 +1,14 @@
 /* Extension of the rectangle module that can handle moving around and erasing behind itself */
 module note_graphic #(
-	 parameter RESOLUTION="320x240",
-    // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
-    parameter nX = 9,
-    // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
-    parameter nY = 8,
+	 // Resolution
+	 parameter RES_X = 320,
+	 parameter RES_Y = 240,
 	 // default color depth
 	 parameter COLOR_DEPTH = 9,
 	 // erasure color
     parameter ALT = {COLOR_DEPTH{1'b0}},
 	 // object's width and height
-	 parameter WIDTH = 60, HEIGHT = 40,
-	 // number of 50 MHz cycles between updates
-	 parameter updateSpeed = 26'd1000000
+	 parameter WIDTH = 60, HEIGHT = 40
 ) (
 	clock,
 	resetn,
@@ -27,6 +23,10 @@ module note_graphic #(
 	VGA_write,
 	done
 );
+/* --- Local parameters --- */
+localparam nX = $clog2(RES_X);
+localparam nY = $clog2(RES_Y);
+
 /* --- Ports --- */
 input clock;
 input resetn;
@@ -64,7 +64,7 @@ localparam IDLE = 0, ERASE = 1, START = 2, DRAW = 3, DONE = 4;
 always @(*)
 	case (state)
 		IDLE:  begin
-			if (!enable)
+			if (~enable)
 				state_D = IDLE;
 			else if (speed == 0)
 				state_D = DONE;

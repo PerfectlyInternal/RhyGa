@@ -9,7 +9,9 @@ module game_logic #(
 	clock,
 	resetn,
 	keys,
-	note_addr,
+	note_col,
+	note_idx,
+	note_active,
 	note_pos,
 	note_speed
 );
@@ -25,8 +27,10 @@ input resetn;
 
 input [3:0] keys;
 
-input [COL_BITS+IDX_BITS-1:0] note_addr;
+input [COL_BITS-1:0] note_col;
+input [IDX_BITS-1:0] note_idx;
 
+output wire note_active;
 output wire [POSITION_BITS-1:0] note_pos;
 output wire [POSITION_BITS-1:0] note_speed;
 
@@ -36,11 +40,9 @@ wire clock_1KHz;
 wire any_pressed;
 wire playing;
 
-wire [COL_BITS-1:0] note_col;
-wire [IDX_BITS-1:0] note_idx;
-
 wire [NUM_COLS-1:0] score_ens;
 wire [(NUM_COLS*SCORE_BITS)-1:0] scores;
+wire [NUM_COLS-1:0]						note_actives;
 wire [(NUM_COLS*POSITION_BITS)-1:0] note_poss;
 wire [(NUM_COLS*POSITION_BITS)-1:0] note_speeds;
 
@@ -61,15 +63,15 @@ reg [2:0] state, state_D;
 assign any_pressed = keys != 'b1111;
 assign playing = state == PLAY;
 
-assign note_col = note_addr[COL_BITS+IDX_BITS-1 -: COL_BITS];
-assign note_idx = note_addr[IDX_BITS-1:0];
-assign note_pos = note_poss[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
-assign note_speed = note_speeds[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_active =	note_actives[note_col];
+assign note_pos = 	note_poss[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_speed =	note_speeds[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
 
 assign next_note_rollover = next_note_msec_cnt >= next_note_time;
-assign next_note_time = next_note_data[15:0];
-assign next_note_speed = next_note_data[15+POSITION_BITS:16];
-assign next_note_col = next_note_data[15+POSITION_BITS+COL_BITS : 16+POSITION_BITS];
+
+assign next_note_time	=	next_note_data[15:0];
+assign next_note_speed	=	next_note_data[15+POSITION_BITS:16];
+assign next_note_col		=	next_note_data[15+POSITION_BITS+COL_BITS : 16+POSITION_BITS];
 
 /* --- FSM state declaration --- */
 localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, WAIT1 = 4, WAIT2 = 5, GAME_OVER = 6;
@@ -77,7 +79,7 @@ localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, WAIT1 = 4, WAIT2 = 5, 
 /* --- FSM state updates --- */
 always @(*) begin
     case (state)
-        RESET:     state_D = MAIN_MENU;
+        RESET:     state_D = PLAY;
         MAIN_MENU: state_D = any_pressed ? PLAY : MAIN_MENU;
         PLAY:      state_D = next_note_rollover ? SPAWN : PLAY;
         SPAWN:     state_D = WAIT1;
@@ -102,16 +104,16 @@ always @(posedge clock) begin
         next_note_msec_cnt <= 0;
         next_note_addr     <= 0;
     end else begin
-        spawn_notes <= 0;
         case (state)
             PLAY: begin
-                if (clock_1KHz)
-                    next_note_msec_cnt <= next_note_msec_cnt + 1'b1;
+					spawn_notes <= 0;
+					if (clock_1KHz)
+						next_note_msec_cnt <= next_note_msec_cnt + 1'b1;
             end
             SPAWN: begin
                 spawn_notes[next_note_col] <= 1'b1;
                 spawn_note_speeds[(next_note_col+1)*POSITION_BITS-1 -: POSITION_BITS] <= next_note_speed;
-                if (next_note_addr < 6)
+                if (next_note_addr < 1)
                     next_note_addr <= next_note_addr + 1'b1;
                 else
                     next_note_addr <= 0;
@@ -125,20 +127,18 @@ end
 clock_counter #(
 	.bits (16),
 	// 1KHz counter
-	.n		(50_000)
+	.n		(50000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
 	.enable	 (playing),
 	.rollover (clock_1KHz),
-	.Q			 ()
+	.Q			 ( )
 );
 
 note_loader note_loader (
 	.clock	(clock),
 	.address	(next_note_addr),
-	.data		( ),
-	.wren		(1),
 	.q			(next_note_data)
 );
 
@@ -156,6 +156,7 @@ generate
 			.spawn_note_speed	(spawn_note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.key					(keys[n]),
 			.note_idx			(note_idx),
+			.note_active		(note_actives[n]),
 			.note_pos			(note_poss[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.note_speed			(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.score_en			(score_ens[n]),

@@ -1,17 +1,13 @@
 module note_loader (
 	address,
 	clock,
-	data,
-	wren,
 	q
 );
 
 // Port Definitions
-input	[15:0]  address;
-input	  clock;
-input	[31:0]  data;
-input	  wren;
-output	[31:0]  q;
+input	 [9:0]	address;
+input	 			clock;
+output [31:0]  q;
 
 `ifndef ALTERA_RESERVED_QIS
 // synopsys translate_off
@@ -27,8 +23,8 @@ wire [31:0] q = sub_wire0[31:0];
 altsyncram	altsyncram_component (
 	.address_a (address),
 	.clock0 (clock),
-	.data_a (data),
-	.wren_a (wren),
+	.data_a ( ),
+	.wren_a (1'b0),
 	.q_a (sub_wire0),
 	.aclr0 (1'b0),
 	.aclr1 (1'b0),
@@ -58,13 +54,13 @@ defparam
 	altsyncram_component.lpm_hint = "ENABLE_RUNTIME_MOD=NO",
 	altsyncram_component.lpm_type = "altsyncram",
 	altsyncram_component.numwords_a = 1024,
-	altsyncram_component.operation_mode = "SINGLE_PORT",
+	altsyncram_component.operation_mode = "ROM",
 	altsyncram_component.outdata_aclr_a = "NONE",
 	altsyncram_component.outdata_reg_a = "CLOCK0",
 	altsyncram_component.power_up_uninitialized = "FALSE",
 	altsyncram_component.ram_block_type = "M10K",
 	altsyncram_component.read_during_write_mode_port_a = "NEW_DATA_NO_NBE_READ",
-	altsyncram_component.widthad_a = 16,
+	altsyncram_component.widthad_a = 10,
 	altsyncram_component.width_a = 32,
 	altsyncram_component.width_byteena_a = 1;
 endmodule

@@ -24,6 +24,7 @@ module note_column #(
 	spawn_note_speed,
 	key,
 	note_idx,
+	note_active,
 	note_pos,
 	note_speed,
 	score_en,
@@ -45,6 +46,7 @@ input key; // should be pulled high for 1 clock cycle every time the player pres
 
 // I/O to get note positions for drawing
 input [MAX_NOTES_BITS-1:0] note_idx;
+output 							note_active;
 output [POSITION_BITS-1:0] note_pos;
 output [POSITION_BITS-1:0] note_speed;
 
@@ -63,7 +65,6 @@ wire [MAX_NOTES*POSITION_BITS-1:0] note_positions;
 wire [MAX_NOTES-1:0] note_dones;
 
 reg [MAX_NOTES*POSITION_BITS-1:0] note_speeds;
-reg [MAX_NOTES-1:0] note_restarts;
 reg [MAX_NOTES-1:0] note_starts;
 
 reg [MAX_NOTES_BITS-1:0]	n_active_notes;
@@ -76,20 +77,23 @@ reg [2:0] state, state_D;
 assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
 assign lowest_note_error = note_positions[(lowest_note+1)*POSITION_BITS-1 -: POSITION_BITS] - SCORE_POSITION;
 
-assign note_pos = note_positions[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
-assign note_speed = note_speeds[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_active =	active_notes[note_idx];
+assign note_pos =		note_positions[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_speed =	note_speeds[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
 
 /* --- FSM state declaration --- */
-localparam RESET = 0, IDLE = 1, RUN = 2, SPAWN = 3, SCORE = 4;
+localparam RESET = 0, IDLE = 1, RUN = 2, SWAIT1 = 3, SWAIT2 = 4, SPAWN = 5, SCORE = 6;
 
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
 		RESET:	state_D <= IDLE;
 		IDLE:		state_D <= enable ? RUN : IDLE;
-		RUN:		state_D <= spawn_note ? SPAWN : key ? SCORE : RUN;
+		RUN:		state_D <= spawn_note ? SWAIT1 : RUN;
+		SWAIT1:	state_D <= SWAIT2;
+		SWAIT2:	state_D <= SPAWN;
 		SPAWN:	state_D <= RUN;
-		SCORE:	state_D <= RUN;
+		//SCORE:	state_D <= RUN;
 	endcase
 
 /* --- FSM Flip Flop --- */
@@ -101,69 +105,68 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 integer i, j;
-	always @(posedge clock)
-		score_en <= 0;
+always @(posedge clock) begin
 	case (state)
 		RESET: begin
-				// Reset everything
-				active_notes <= 0;
-				n_active_notes <= 0;
-				score_en <= 0; 
-				score <= 0; 
-				note_order <= 0; 
-				note_speeds <= 0;
-				for (i = 0; i < MAX_NOTES; i = i + 1) begin
-					note_restarts[i] <= 1;
-					note_starts[i] <= 0;
-				end
+			// Reset everything
+			active_notes <= 0;
+			n_active_notes <= 0;
+			score_en <= 0;
+			score <= 0;
+			note_order <= 0;
+			note_speeds <= 0;
+			for (i = 0; i < MAX_NOTES; i = i + 1) begin
+				note_starts[i] <= 1'b0;
 			end
+		end
 		IDLE:	;
 		RUN: begin
-				// Is the lowest note a miss?
-				if (active_notes[lowest_note] & note_dones[lowest_note]) begin
-					score_en <= 1;
-					score <= MISS;
-					active_notes[lowest_note] <= 0;
-					note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
-					n_active_notes <= n_active_notes - 1;
-				end
-				// Reset all inactive notes
-				for (j = 0; j < MAX_NOTES; j = j + 1) begin
-					if (~active_notes[j]) begin
-						note_restarts[j] <= 1;
-						note_starts[j] <= 0;
-					end
+			// Is the lowest note a miss?
+			if (active_notes[lowest_note] & note_dones[lowest_note]) begin
+				score_en <= 1'b1;
+				score <= MISS;
+				active_notes[lowest_note] <= 1'b0;
+				note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
+				n_active_notes <= n_active_notes - 1;
+			end
+			// Reset all inactive notes
+			for (j = 0; j < MAX_NOTES; j = j + 1) begin
+				if (~active_notes[j]) begin
+					note_starts[j] <= 1'b0;
 				end
 			end
+		end
 		SPAWN: begin
-				// Find first inactive note and spawn it
-				note_speeds[(first_inactive_note+1)*POSITION_BITS-1 -: POSITION_BITS] <= spawn_note_speed;
-				note_restarts[first_inactive_note] <= 0;
-				note_starts[first_inactive_note] <= 1;
-				active_notes[first_inactive_note] <= 1;
-				note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
-				n_active_notes <= n_active_notes + 1;
-			end
+			// Find first inactive note and spawn it
+			note_speeds[(first_inactive_note+1)*POSITION_BITS-1 -: POSITION_BITS] <= spawn_note_speed;
+			note_starts[first_inactive_note] <= 1'b1;
+			active_notes[first_inactive_note] <= 1'b1;
+			note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
+			n_active_notes <= n_active_notes + 1'b1;
+		end
+		/*
 		SCORE: begin
-				// Did the player score any notes?
-				if (n_active_notes > 0) begin
-					score_en <= 1;
-					if (lowest_note_error < BAD_TOLERANCE) begin
-						if (lowest_note_error < PERFECT_TOLERANCE)
-							score <= PERFECT;
-						else if (lowest_note_error < GOOD_TOLERANCE)
-							score <= GOOD;
-						else
-							score <= BAD;
-						active_notes[lowest_note] <= 0;
-						// shift note order down
-						note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
-						n_active_notes <= n_active_notes - 1;
-					end else
-						score <= MISS;
-				end
+			// Did the player score any notes?
+			if (n_active_notes > 0) begin
+				score_en <= 1'b1;
+				if (lowest_note_error < BAD_TOLERANCE) begin
+					if (lowest_note_error < PERFECT_TOLERANCE)
+						score <= PERFECT;
+					else if (lowest_note_error < GOOD_TOLERANCE)
+						score <= GOOD;
+					else
+						score <= BAD;
+					active_notes[lowest_note] <= 1'b0;
+					// shift note order down
+					note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
+					n_active_notes <= n_active_notes - 1;
+				end else
+					score <= MISS;
 			end
+		end
+		*/
 	endcase
+end
 
 /* --- Modules --- */
 prio_encoder #(
@@ -177,11 +180,11 @@ prio_encoder #(
 clock_counter #(
 	.bits (20),
 	// 50Hz counter
-	.n		(1_000_000)
+	.n		(1000000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
-	.enable	 (1),
+	.enable	 (1'b1),
 	.rollover (clock_50Hz),
 	.Q			 ()
 );
@@ -194,7 +197,7 @@ generate
 		) note (
 			.clock	(clock),
 			.resetn	(resetn),
-			.restart	(note_restarts[n]),
+			.restart	(~active_notes[n]),
 			.start	(note_starts[n]),
 			.step		(clock_50Hz),
 			.speed	(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),

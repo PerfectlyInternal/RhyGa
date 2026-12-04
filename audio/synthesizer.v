@@ -76,8 +76,6 @@ assign write_audio_out	= audio_out_allowed;
 music_loader music_loader (
 	.clock	(clock),
 	.address	(note_address),
-	.data		( ),
-	.wren		(1'b0),
 	.q			(note_data)
 );
  

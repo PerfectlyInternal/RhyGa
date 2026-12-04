@@ -27,12 +27,14 @@ module display #(
 	clock,
 	resetn,
 	
-	note_addr,
+	note_col,
+	note_idx,
+	note_active,
 	note_pos,
 	note_speed,
 	
 	LEDR,
-	HEX3, HEX2, HEX1, HEX0,
+	HEX5, HEX4, HEX3, HEX2, HEX1, HEX0,
 	
 	VGA_R, VGA_G, VGA_B,
 	VGA_HS, VGA_VS,
@@ -45,7 +47,6 @@ localparam nY = $clog2(RESOLUTION_Y);
 localparam nNotes = NUM_COLS * MAX_NOTES_COLUMN;
 localparam COL_BITS = $clog2(NUM_COLS);
 localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
-localparam ADDR_BITS = COL_BITS + IDX_BITS;
 
 localparam note_width = 8'd60, note_height = 8'd20;
 localparam line_width = RESOLUTION_X, line_height = 8'd2, line_pos = 9'd220;
@@ -55,18 +56,20 @@ localparam [COLOR_DEPTH-1:0] note_color1 = 9'b000100111; // blue
 localparam [COLOR_DEPTH-1:0] note_color2 = 9'b111001000; // red
 localparam [COLOR_DEPTH-1:0] note_color3 = 9'b000111010; // green
 localparam [COLOR_DEPTH-1:0] note_color4 = 9'b110110110; // white
-localparam [COLOR_DEPTH-1:0] note_color_err = 9'b111111000; // magenta for errors
+localparam [COLOR_DEPTH-1:0] note_color_err = 9'b111000111; // magenta for errors
 
 /* --- Ports -- */
 input clock;
 input	resetn;
 
+input 			note_active;
 input [nY-1:0] note_pos;
 input [nY-1:0] note_speed;
-output [ADDR_BITS-1:0] note_addr;
+output reg [COL_BITS-1:0] note_col;
+output reg [IDX_BITS-1:0] note_idx;
 
 output [9:0] LEDR;
-output [6:0] HEX3, HEX2, HEX1, HEX0;
+output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0;
 
 output [7:0] VGA_R, VGA_G, VGA_B;
 output VGA_HS, VGA_VS;
@@ -88,9 +91,6 @@ wire line_en, note_en;
 wire line_done, note_done;
 wire all_notes_done;
 
-reg [COL_BITS-1:0] note_col;
-reg [IDX_BITS-1:0] note_idx;
-
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
@@ -101,6 +101,7 @@ assign note_x_in =
 	(note_col == 2) ? 170 :
 	(note_col == 3) ? 250 : 0;
 assign note_color_in =
+	(~note_active)  ? note_color_err :
 	(note_col == 0) ? note_color1 :
 	(note_col == 1) ? note_color2 :
 	(note_col == 2) ? note_color3 :
@@ -108,9 +109,6 @@ assign note_color_in =
 
 assign line_en = (state == DRAW_LINE);
 assign note_en	= (state == DRAW_NOTE);
-
-assign note_addr[ADDR_BITS-1 -: COL_BITS] = note_col;
-assign note_addr[IDX_BITS-1:0] = note_idx;
 
 assign all_notes_done = (note_idx == MAX_NOTES_COLUMN-1) & (note_col == NUM_COLS-1);
 
@@ -128,7 +126,7 @@ always @ (*)
 		// TODO: VSYNC
 		IDLE:			state_D <= DRAW_LINE;
 		DRAW_LINE:	state_D <= line_done	? DRAW_NOTE : DRAW_LINE;
-		DRAW_NOTE:	state_D <= note_done	? GET_NOTE : DRAW_NOTE;
+		DRAW_NOTE:	state_D <= note_done ? GET_NOTE : DRAW_NOTE;
 		GET_NOTE:	state_D <= all_notes_done ? IDLE : DRAW_NOTE;
 	endcase
 
@@ -140,11 +138,7 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-always @ (*)
-	MUX_x <= 0;
-	MUX_y <= 0;
-	MUX_color <= 0;
-	MUX_write <= 0;
+always @ (*) begin
 	case (state)
 		IDLE: begin
 				MUX_x <= 0;
@@ -164,8 +158,14 @@ always @ (*)
 				MUX_color <= note_color;
 				MUX_write <= note_write;
 			end
-		GET_NOTE: ;
+		GET_NOTE: begin
+			MUX_x <= 0;
+			MUX_y <= 0;
+			MUX_color <= 0;
+			MUX_write <= 0;
+		end
 	endcase
+end
 
 always @ (posedge clock)
 	case (state)
@@ -189,6 +189,10 @@ always @ (posedge clock)
 /* --- Modules --- */
 hex7seg H0 (note_idx, HEX0);
 hex7seg H1 (note_col, HEX1);
+hex7seg H2 (note_speed[3:0], HEX2);
+hex7seg H3 (note_speed[7:4], HEX3);
+hex7seg H4 (note_pos[3:0],   HEX4);
+hex7seg H5 (note_pos[7:4],   HEX5);
 
 line #(
 	.RESOLUTION	 (RESOLUTION),
@@ -205,8 +209,7 @@ line #(
 	.done		  (line_done)
 );
 
-note_graphic #(
-	.RESOLUTION	 (RESOLUTION),
+rectangle #(
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note (
 	.clock		(clock),
@@ -214,7 +217,8 @@ note_graphic #(
 	.enable		(note_en),
 	.x				(note_x_in),
 	.y				(note_y_in),
-	.speed		(note_speed),
+	.w				(60),
+	.h				(40),
 	.color		(note_color_in),
 	.VGA_x		(note_x),
 	.VGA_y	 	(note_y),
@@ -222,6 +226,24 @@ note_graphic #(
 	.VGA_write	(note_write),
 	.done		 	(note_done)
 );
+
+//note_graphic #(
+//	.RESOLUTION	 (RESOLUTION),
+//	.COLOR_DEPTH (COLOR_DEPTH)
+//) note (
+//	.clock		(clock),
+//	.resetn		(resetn),
+//	.enable		(note_en),
+//	.x				(note_x_in),
+//	.y				(note_y_in),
+//	.speed		(note_speed),
+//	.color		(note_color_in),
+//	.VGA_x		(note_x),
+//	.VGA_y	 	(note_y),
+//	.VGA_color	(note_color),
+//	.VGA_write	(note_write),
+//	.done		 	(note_done)
+//);
 
 vga_adapter #(
 	.RESOLUTION	 (RESOLUTION),

@@ -57,8 +57,8 @@ assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
 
-assign done_row = (XC >= w) | (y + YC >= RES_Y);
-assign done_rect = (YC >= h) | (y + YC >= RES_Y);
+assign done_row = (XC >= w);// | (y + YC >= RES_Y);
+assign done_rect = (YC >= h);// | (y + YC >= RES_Y);
 
 assign done = (state == DONE);
 
