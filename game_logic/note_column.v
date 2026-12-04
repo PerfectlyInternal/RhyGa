@@ -121,9 +121,9 @@ always @(*)
 				end
 				// Reset all inactive notes
 				for (j = 0; j < MAX_NOTES; j = j + 1) begin
-					if (~active_notes[i]) begin
-						note_restarts[i] <= 1;
-						note_starts[i] <= 0;
+					if (~active_notes[j]) begin
+						note_restarts[j] <= 1;
+						note_starts[j] <= 0;
 					end
 				end
 				// Reset output reg

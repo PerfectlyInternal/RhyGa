@@ -18,7 +18,11 @@ module display #(
    parameter RESOLUTION_X = 320,
 	parameter RESOLUTION_Y = 240,
    // default color depth. Specify a color in top.v
-   parameter COLOR_DEPTH = 9
+   parameter COLOR_DEPTH = 9,
+	// Number of columns
+	parameter NUM_COLS = 2,
+	// Maximum number of notes in column
+	parameter MAX_NOTES_COLUMN = 4
 ) (
 	clock,
 	resetn,
@@ -37,13 +41,27 @@ module display #(
 /* --- Local Parameters --- */
 localparam nX = $clog2(RESOLUTION_X);
 localparam nY = $clog2(RESOLUTION_Y);
+localparam nNotes = NUM_COLS * MAX_NOTES_COLUMN;
+localparam COL_BITS = $clog2(NUM_COLS);
+localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
+localparam ADDR_BITS = COL_BITS + IDX_BITS;
+
+localparam note_width = 8'd60, note_height = 8'd20;
+localparam line_width = RESOLUTION_X, line_height = 8'd2, line_pos = 9'd220;
+
+localparam [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
+localparam [COLOR_DEPTH-1:0] note_color1 = 9'b000100111; // blue
+localparam [COLOR_DEPTH-1:0] note_color2 = 9'b111001000; // red
+localparam [COLOR_DEPTH-1:0] note_color3 = 9'b000111010; // green
+localparam [COLOR_DEPTH-1:0] note_color4 = 9'b110110110; // white
+localparam [COLOR_DEPTH-1:0] note_color_err = 9'b111111000; // magenta for errors
 
 /* --- Ports -- */
 input clock;
 input	resetn;
 
 input [nY-1:0] note_pos;
-output [3:0] note_addr;
+output [ADDR_BITS-1:0] note_addr;
 
 output [9:0] LEDR;
 output [6:0] HEX3, HEX2, HEX1, HEX0;
@@ -53,64 +71,60 @@ output VGA_HS, VGA_VS;
 output VGA_BLANK_N, VGA_SYNC_N;
 output VGA_CLK;
 
-/* --- Parameters --- */
-parameter note_width = 8'd60, note_height = 8'd30;
-parameter line_width = RESOLUTION_X, line_height = 8'd2, line_pos = 9'd200;
-
-parameter [COLOR_DEPTH-1:0] judge_color = 9'b111101000; // yellow
-parameter [COLOR_DEPTH-1:0] note_color1 = 9'b000100111; // blue
-parameter [COLOR_DEPTH-1:0] note_color2 = 9'b111001000; // red
-parameter [COLOR_DEPTH-1:0] note_color3 = 9'b000111010; // green
-parameter [COLOR_DEPTH-1:0] note_color4 = 9'b110110110; // white
-
 /* --- Internal wires & registers --- */
-wire [nX-1:0]				line_x, note1_x, note2_x, note3_x, note4_x;
-wire [nY-1:0]				line_y, note1_y, note2_y, note3_y, note4_y;
-wire [COLOR_DEPTH-1:0]	line_color, note1_color, note2_color, note3_color, note4_color;
-wire							line_write, note1_write, note2_write, note3_write, note4_write;
+wire [nX-1:0]				line_x, note_x, note_x_in;
+wire [nY-1:0]				line_y, note_y, note_y_in;
+wire [COLOR_DEPTH-1:0]	line_color, note_color, note_color_in;
+wire							line_write, note_write;
 
 reg  [nX-1:0]				MUX_x;
 reg  [nY-1:0]				MUX_y;
 reg  [COLOR_DEPTH-1:0]	MUX_color;
 reg  							MUX_write;
 
-wire line_en, n1_en, n2_en, n3_en, n4_en;
-wire line_done, n1_done, n2_done, n3_done, n4_done;
+wire line_en, note_en;
+wire line_done, note_done;
+wire all_notes_done;
 
-wire [25:0] second_counter;
-wire 			enable_10Hz;
-wire [7:0]  fast_counter;
+reg [COL_BITS-1:0] note_col;
+reg [IDX_BITS-1:0] note_idx;
 
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
+assign note_y_in = note_pos;
+assign note_x_in = 
+	(note_col == 0) ? 10 :
+	(note_col == 1) ? 90 :
+	(note_col == 2) ? 170 :
+	(note_col == 3) ? 250 : 0;
+assign note_color_in =
+	(note_col == 0) ? note_color1 :
+	(note_col == 1) ? note_color2 :
+	(note_col == 2) ? note_color3 :
+	(note_col == 3) ? note_color4 : note_color_err;
+
 assign line_en = (state == DRAW_LINE);
-assign n1_en	= (state == DRAW_NOTE1);
-assign n2_en	= (state == DRAW_NOTE2);
-assign n3_en	= (state == DRAW_NOTE3);
-assign n4_en	= (state == DRAW_NOTE4);
+assign note_en	= (state == DRAW_NOTE);
+
+assign note_addr[ADDR_BITS-1 -: COL_BITS] = note_col;
+assign note_addr[IDX_BITS-1:0] = note_idx;
+
+assign all_notes_done = (note_idx == MAX_NOTES_COLUMN-1) & (note_col == NUM_COLS-1);
 
 assign LEDR[2:0]	= state;
-assign LEDR[3]		= second_counter > 2500000;
-assign LEDR[4]		= line_en;
-assign LEDR[5]		= n1_en;
-assign LEDR[6]		= n2_en;
-assign LEDR[7]		= n3_en;
-assign LEDR[8]		= n4_en;
 
 /* --- FSM state declaration --- */
-parameter IDLE = 0, DONE = 1, DRAW_LINE = 2, DRAW_NOTE1 = 3, DRAW_NOTE2 = 4, DRAW_NOTE3 = 5, DRAW_NOTE4 = 6;
+parameter IDLE = 0, DRAW_LINE = 1, DRAW_NOTE = 2, GET_NOTE = 3;
 
 /* --- FSM state updates --- */
 always @ (*)
 	case (state)
+		// TODO: VSYNC
 		IDLE:			state_D <= DRAW_LINE;
-		DRAW_LINE:	state_D <= line_done   ? DRAW_NOTE1 : DRAW_LINE;
-		DRAW_NOTE1:	state_D <= n1_done  ? DRAW_NOTE2 : DRAW_NOTE1;
-		DRAW_NOTE2:	state_D <= n2_done  ? DRAW_NOTE3 : DRAW_NOTE2;
-		DRAW_NOTE3:	state_D <= n3_done  ? DRAW_NOTE4 : DRAW_NOTE3;
-		DRAW_NOTE4:	state_D <= n4_done  ? DRAW_LINE : DRAW_NOTE4;
-		DONE:			state_D <= IDLE;
+		DRAW_LINE:	state_D <= line_done	? DRAW_NOTE : DRAW_LINE;
+		DRAW_NOTE:	state_D <= note_done	? GET_NOTE : DRAW_NOTE;
+		GET_NOTE:	state_D <= all_notes_done ? IDLE : DRAW_NOTE;
 	endcase
 
 /* --- FSM Flip Flop --- */
@@ -122,44 +136,44 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 always @ (*)
-	 case (state)
-		  IDLE:  		begin MUX_x <= 0;			MUX_y <= 0;		 	MUX_color <= 0;				MUX_write <= 0; 			   end
-		  DRAW_LINE:	begin MUX_x <= line_x;	MUX_y <= line_y;	MUX_color <= line_color;	MUX_write <= line_write;	end
-		  DRAW_NOTE1:	begin MUX_x <= note1_x;	MUX_y <= note1_y;	MUX_color <= note1_color;	MUX_write <= note1_write;	end
-		  DRAW_NOTE2:	begin MUX_x <= note2_x;	MUX_y <= note2_y;	MUX_color <= note2_color;	MUX_write <= note2_write;	end
-		  DRAW_NOTE3:	begin MUX_x <= note3_x;	MUX_y <= note3_y;	MUX_color <= note3_color;	MUX_write <= note3_write;	end
-		  DRAW_NOTE4:	begin MUX_x <= note4_x;	MUX_y <= note4_y;	MUX_color <= note4_color;	MUX_write <= note4_write;	end
-		  DONE:			begin MUX_x <= 0;			MUX_y <= 0;		 	MUX_color <= 0;				MUX_write <= 0; 				end
-	 endcase
+	case (state)
+		IDLE: begin
+				MUX_x <= 0;
+				MUX_y <= 0;
+				MUX_color <= 0;
+				MUX_write <= 0;
+				note_col <= 0;
+				note_idx <= 0;
+			end
+		DRAW_LINE: begin
+				MUX_x <= line_x;
+				MUX_y <= line_y;
+				MUX_color <= line_color;
+				MUX_write <= line_write;
+			end
+		DRAW_NOTE: begin
+				MUX_x <= note_x;
+				MUX_y <= note_y;
+				MUX_color <= note_color;
+				MUX_write <= note_write;
+			end
+		GET_NOTE: begin
+				if (note_idx < MAX_NOTES_COLUMN-1)
+					note_idx <= note_idx + 1;
+				else
+					note_idx <= 0;
+				if (note_col < NUM_COLS-1)
+					note_col <= note_col + 1;
+				else
+					note_col <= 0;
+			end
+	endcase
 
 /* --- Modules --- */
-clock_counter #(
-	.bits (26),
-	// 1Hz counter
-	.n		(26'd1000000)
-) C1 (
-	.clock	 (clock),
-	.resetn	 (resetn),
-	.enable	 (1),
-	.rollover (enable_10Hz),
-	.Q			 (second_counter)
-);
-
-clock_counter #(
-	.bits (nY),
-	.n		(RESOLUTION_Y)
-) C2 (
-	.clock	 (enable_10Hz),
-	.resetn	 (resetn),
-	.enable	 (1),
-	.rollover (),
-	.Q			 (fast_counter)
-);
-
 line #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
-) line01 (
+) line (
 	.clock	  (clock),
 	.resetn	  (resetn),
 	.enable	  (line_en),
@@ -174,69 +188,18 @@ line #(
 note_graphic #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
-) note1 (
+) note (
 	.clock		(clock),
 	.resetn		(resetn),
-	.enable		(n1_en),
-	.x				(10),
-	.y				(320 - fast_counter),
-	.color		(note_color1),
-	.VGA_x		(note1_x),
-	.VGA_y	 	(note1_y),
-	.VGA_color	(note1_color),
-	.VGA_write	(note1_write),
-	.done		 	(n1_done)
-);
-
-note_graphic #(
-	.RESOLUTION	 (RESOLUTION),
-	.COLOR_DEPTH (COLOR_DEPTH)
-) note2 (
-	.clock	   (clock),
-	.resetn	   (resetn),
-	.enable	   (n2_en),
-	.x				(90),
-	.y				(320 - fast_counter),
-	.color	   (note_color2),
-	.VGA_x	   (note2_x),
-	.VGA_y	   (note2_y),
-	.VGA_color  (note2_color),
-	.VGA_write  (note2_write),
-	.done		   (n2_done)
-);
-
-note_graphic #(
-	.RESOLUTION	 (RESOLUTION),
-	.COLOR_DEPTH (COLOR_DEPTH)
-) note3 (
-	.clock	   (clock),
-	.resetn	   (resetn),
-	.enable	   (n3_en),
-	.x				(170),
-	.y				(320 - fast_counter),
-	.color	   (note_color3),
-	.VGA_x	   (note3_x),
-	.VGA_y	   (note3_y),
-	.VGA_color  (note3_color),
-	.VGA_write  (note3_write),
-	.done		   (n3_done)
-);
-
-note_graphic #(
-	.RESOLUTION	 (RESOLUTION),
-	.COLOR_DEPTH (COLOR_DEPTH)
-) note4 (
-	.clock	   (clock),
-	.resetn	   (resetn),
-	.enable	   (n4_en),
-	.x				(250),
-	.y				(320 - fast_counter),
-	.color	   (note_color4),
-	.VGA_x	   (note4_x),
-	.VGA_y	   (note4_y),
-	.VGA_color  (note4_color),
-	.VGA_write  (note4_write),
-	.done		   (n4_done)
+	.enable		(note_en),
+	.x				(note_x_in),
+	.y				(note_y_in),
+	.color		(note_color_in),
+	.VGA_x		(note_x),
+	.VGA_y	 	(note_y),
+	.VGA_color	(note_color),
+	.VGA_write	(note_write),
+	.done		 	(note_done)
 );
 
 vga_adapter #(
