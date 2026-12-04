@@ -2,7 +2,7 @@ module note_column #(
 	// Maximum number of notes in column
 	parameter MAX_NOTES = 4,
 	// At what point the note should be off screen
-	parameter END_POSITION = 320,
+	parameter END_POSITION = 240,
 	// At what point the notes should be possible to score
 	parameter SCORE_POSITION = 200,
 	// Error thresholds for scoring
