@@ -1,21 +1,12 @@
 module note_column #(
-	// Maximum number of notes in column
-	parameter MAX_NOTES = 4,
-	// At what point the note should be off screen
-	parameter END_POSITION = 260,
-	// At what point the notes should be possible to score
-	parameter SCORE_POSITION = 200,
-	// Error thresholds for scoring
-	parameter PERFECT_TOLERANCE = 10,
-	parameter GOOD_TOLERANCE = 25,
-	parameter BAD_TOLERANCE = 50,
-	// Number of bits needed to represent score
-	parameter SCORE_BITS = 2,
-	// Scoring outputs
-	parameter MISS = 0,
-	parameter BAD = 1,
-	parameter GOOD = 2,
-	parameter PERFECT = 3
+	parameter MAX_NOTES,
+	parameter END_POSITION,
+	parameter SCORE_POSITION,
+	parameter PERFECT_TOLERANCE,
+	parameter GOOD_TOLERANCE,
+	parameter BAD_TOLERANCE,
+	parameter SCORE_BITS,
+	parameter MISS, BAD, GOOD, PERFECT
 ) (
 	clock,
 	resetn,
@@ -32,7 +23,8 @@ module note_column #(
 );
 /* --- Local parameters --- */
 localparam MAX_NOTES_BITS = $clog2(MAX_NOTES);
-localparam POSITION_BITS = $clog2(END_POSITION);
+localparam POS_BITS = $clog2(END_POSITION);
+localparam SPEED_BITS = POS_BITS - 1;
 
 /* --- Ports --- */
 input clock;
@@ -40,15 +32,15 @@ input resetn;
 input enable;
 
 input spawn_note;
-input [POSITION_BITS-1:0] spawn_note_speed;
+input [SPEED_BITS-1:0] spawn_note_speed;
 
 input key; // should be pulled high for 1 clock cycle every time the player presses the key
 
 // I/O to get note positions for drawing
 input [MAX_NOTES_BITS-1:0] note_idx;
 output 							note_active;
-output [POSITION_BITS-1:0] note_pos;
-output [POSITION_BITS-1:0] note_speed;
+output [POS_BITS-1:0] note_pos;
+output [SPEED_BITS-1:0] note_speed;
 
 output reg score_en; // pulled high when there is a score to be added
 output reg [SCORE_BITS-1:0] score; // outputs the scoring state
@@ -59,12 +51,12 @@ wire clock_50Hz;
 wire [MAX_NOTES_BITS-1:0] first_inactive_note;
 wire [MAX_NOTES_BITS-1:0] lowest_note;
 
-wire [POSITION_BITS-1:0] lowest_note_error;
+wire [POS_BITS-1:0] lowest_note_error;
 
-wire [MAX_NOTES*POSITION_BITS-1:0] note_positions;
+wire [MAX_NOTES*POS_BITS-1:0] note_positions;
 wire [MAX_NOTES-1:0] note_dones;
 
-reg [MAX_NOTES*POSITION_BITS-1:0] note_speeds;
+reg [MAX_NOTES*POS_BITS-1:0] note_speeds;
 
 reg [MAX_NOTES_BITS-1:0]	n_active_notes;
 reg [MAX_NOTES-1:0] 			active_notes;
@@ -74,11 +66,11 @@ reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
 assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
-assign lowest_note_error = note_positions[(lowest_note+1)*POSITION_BITS-1 -: POSITION_BITS] - SCORE_POSITION;
+assign lowest_note_error = note_positions[(lowest_note+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION;
 
 assign note_active =	active_notes[note_idx];
-assign note_pos =		note_positions[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
-assign note_speed =	note_speeds[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_pos =		note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
+assign note_speed =	note_speeds[(note_idx+1)*POS_BITS-1 -: POS_BITS];
 
 /* --- FSM state declaration --- */
 localparam RESET = 0, IDLE = 1, RUN = 2, SWAIT1 = 3, SWAIT2 = 4, SPAWN = 5, SCORE = 6;
@@ -128,7 +120,7 @@ always @(posedge clock) begin
 		end
 		SPAWN: begin
 			// Find first inactive note and spawn it
-			note_speeds[(first_inactive_note+1)*POSITION_BITS-1 -: POSITION_BITS] <= spawn_note_speed;
+			note_speeds[(first_inactive_note+1)*POS_BITS-1 -: POS_BITS] <= spawn_note_speed;
 			active_notes[first_inactive_note] <= 1'b1;
 			note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			n_active_notes <= n_active_notes + 1'b1;
@@ -187,9 +179,9 @@ generate
 			.clock	(clock),
 			.resetn	(active_notes[n]),
 			.step		(clock_50Hz),
-			.speed	(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
+			.speed	(note_speeds[(n+1)*SPEED_BITS-1 -: SPEED_BITS]),
 			.done		(note_dones[n]),
-			.position(note_positions[(n+1)*POSITION_BITS-1 -: POSITION_BITS])
+			.position(note_positions[(n+1)*POS_BITS-1 -: POS_BITS])
 		);
 	end
 endgenerate

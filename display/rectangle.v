@@ -1,46 +1,44 @@
 /* Module that draws a rectangle on screen when enabled */
 module rectangle #(
-    parameter RES_X = 320,
-    parameter RES_Y = 240,
-	 parameter COLOR_DEPTH = 9
+    parameter RES_X, RES_Y,
+	 parameter COLOR_DEPTH
 ) (
 	clock,
 	resetn,
-	
 	x, y,
 	w, h,
 	color,
-	
 	VGA_x, VGA_y,
-	VGA_color, VGA_write,
-	
+	VGA_color,
+	VGA_write,
 	done
 );
 /* --- Local parameters --- */
-localparam nX = $clog2(RES_X);
-localparam nY = $clog2(RES_Y);
+localparam X_BITS = $clog2(RES_X);
+localparam Y_BITS = $clog2(RES_Y);
 
 /* --- Ports --- */
 input clock;
 input resetn;
 
-input [nX-1:0] x;
-input [nY  :0] y; // secret extra bit for out-of-bounds logic (allows for negative values even!)
-input [nX-1:0] w;
-input [nY-1:0] h;
-input [8:0]		color;
+input [X_BITS-1:0] x;
+input [Y_BITS  :0] y; // secret extra bit for out-of-bounds logic (allows for negative values even!)
+input [X_BITS-1:0] w;
+input [Y_BITS-1:0] h;
 
-output wire				VGA_write;
-output wire [8:0]		VGA_color;
-output wire	[nX-1:0]	VGA_x;
-output wire [nY-1:0]	VGA_y;
+input [COLOR_DEPTH-1:0]	color;
+
+output wire						VGA_write;
+output wire [8:0]				VGA_color;
+output wire	[X_BITS-1:0]	VGA_x;
+output wire [Y_BITS-1:0]	VGA_y;
 
 output wire done;
 
 /* --- Internal wires & registers --- */
-wire [nX-1:0] XC;
-wire [nY-1:0] YC;
-wire [nY:0]   yYC; // spooky extra bit like before
+wire [X_BITS-1:0] XC;
+wire [Y_BITS-1:0] YC;
+wire [Y_BITS  :0] yYC; // spooky extra bit like before
 
 wire done_row, done_rect;
 
@@ -51,7 +49,7 @@ reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
 assign yYC = y + YC;
-assign VGA_write = ~yYC[nY] & write; // dont draw out of bounds since it loops around and looks bad
+assign VGA_write = ~yYC[Y_BITS] & write; // dont draw out of bounds since it loops around and looks bad
 assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
@@ -95,7 +93,7 @@ always @(*)
 
 /* --- Modules --- */
 updown_counter #(
-	.bits(nX)
+	.bits(X_BITS)
 ) xc_counter (
 	.clock	(clock),
 	.resetn	(resetn),
@@ -107,7 +105,7 @@ updown_counter #(
 );
 
 updown_counter #(
-	.bits(nY)
+	.bits(Y_BITS)
 ) yc_counter (
 	.clock	(clock),
 	.resetn	(resetn),
