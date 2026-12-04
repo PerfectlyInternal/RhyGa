@@ -134,21 +134,20 @@ always @(posedge clock) begin
 			if (n_active_notes > 0) begin
 				score_en <= 1'b1;
 				if (lowest_note_error < BAD_TOLERANCE) begin
+					active_notes[lowest_note] <= 1'b0;
+					// shift note order down
+					note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
+					n_active_notes <= n_active_notes - 1;
 					if (lowest_note_error < PERFECT_TOLERANCE)
 						score <= PERFECT;
 					else if (lowest_note_error < GOOD_TOLERANCE)
 						score <= GOOD;
 					else
 						score <= BAD;
-					active_notes[lowest_note] <= 1'b0;
-					// shift note order down
-					note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
-					n_active_notes <= n_active_notes - 1;
 				end else
 					score <= MISS;
-			end else begin
+			end else
 				score_en <= 1'b0;
-			end
 		end
 	endcase
 end
@@ -165,13 +164,13 @@ prio_encoder #(
 clock_counter #(
 	.bits (20),
 	// 50 Hz counter
-	.n		(20'd10000000)
+	.n		(20'd1000000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
 	.enable	 (1'b1),
 	.rollover (clock_50Hz),
-	.Q			 (),
+	.Q			 ()
 );
 
 genvar n;
