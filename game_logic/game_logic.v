@@ -10,7 +10,8 @@ module game_logic #(
 	resetn,
 	keys,
 	note_addr,
-	note_pos
+	note_pos,
+	note_speed
 );
 /* --- Parameters --- */
 localparam COL_BITS = $clog2(NUM_COLS);
@@ -27,6 +28,7 @@ input [3:0] keys;
 input [COL_BITS+IDX_BITS-1:0] note_addr;
 
 output wire [POSITION_BITS-1:0] note_pos;
+output wire [POSITION_BITS-1:0] note_speed;
 
 /* --- Internal wires & registers --- */
 wire any_pressed;
@@ -38,6 +40,7 @@ wire note_idx;
 wire [NUM_COLS-1:0] score_ens;
 wire [(NUM_COLS*SCORE_BITS)-1:0] scores;
 wire [(NUM_COLS*POSITION_BITS)-1:0] note_poss;
+wire [(NUM_COLS*POSITION_BITS)-1:0] note_speeds;
 
 reg [NUM_COLS-1:0] spawn_notes;
 reg [(NUM_COLS*POSITION_BITS)-1:0] spawn_note_speeds;
@@ -59,6 +62,7 @@ assign playing = state == PLAY;
 assign note_col = note_addr[COL_BITS+IDX_BITS-1 -: COL_BITS];
 assign note_idx = note_addr[IDX_BITS-1:0];
 assign note_pos = note_poss[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_speed = note_speeds[(note_col+1)*POSITION_BITS-1 -: POSITION_BITS];
 
 assign next_note_rollover = next_note_msec_cnt >= next_note_time;
 assign next_note_time = next_note_data[15:0];
@@ -113,7 +117,7 @@ always @(*)
 clock_counter #(
 	.bits (13),
 	// 1KHz counter
-	.n		(5000)
+	.n		(5_000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),
@@ -144,6 +148,7 @@ generate
 			.key					(keys[n]),
 			.note_idx			(note_idx),
 			.note_pos			(note_poss[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
+			.note_speed			(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.score_en			(score_ens[n]),
 			.score				(scores[(n+1)*SCORE_BITS-1 -: SCORE_BITS])
 		);

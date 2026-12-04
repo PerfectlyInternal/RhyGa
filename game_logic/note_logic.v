@@ -56,7 +56,7 @@ always @(posedge clock)
 always @(*)
 	case (state)
 		IDLE:	position <= 0;
-		RUN:	position <= step ? position + speed : position;
+		RUN: if (step) position <= position + speed;
 		DONE:	position <= 0;
 	endcase
 endmodule

@@ -25,6 +25,7 @@ module note_column #(
 	key,
 	note_idx,
 	note_pos,
+	note_speed,
 	score_en,
 	score
 );
@@ -45,6 +46,7 @@ input key; // should be pulled high for 1 clock cycle every time the player pres
 // I/O to get note positions for drawing
 input [MAX_NOTES_BITS-1:0] note_idx;
 output [POSITION_BITS-1:0] note_pos;
+output [POSITION_BITS-1:0] note_speed;
 
 output reg score_en; // pulled high when there is a score to be added
 output reg [SCORE_BITS-1:0] score; // outputs the scoring state
@@ -75,6 +77,7 @@ assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
 assign lowest_note_error = note_positions[(lowest_note+1)*POSITION_BITS-1 -: POSITION_BITS] - SCORE_POSITION;
 
 assign note_pos = note_positions[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
+assign note_speed = note_speeds[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
 
 /* --- FSM state declaration --- */
 parameter RESET = 0, IDLE = 1, RUN = 2, SPAWN = 3, SCORE = 4;
@@ -170,7 +173,7 @@ prio_encoder #(
 clock_counter #(
 	.bits (20),
 	// 50Hz counter
-	.n		(20'd1000000)
+	.n		(1_000_000)
 ) C1 (
 	.clock	 (clock),
 	.resetn	 (resetn),

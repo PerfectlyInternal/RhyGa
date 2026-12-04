@@ -66,6 +66,7 @@ wire enable = SW[9];
 
 wire [3:0] note_addr;
 wire [8:0] note_pos;
+wire [8:0] note_speed;
 
 /* --- Modules --- */
 game_logic #(
@@ -76,7 +77,8 @@ game_logic #(
 	.resetn		(resetn),
 	.keys			(KEY),
 	.note_addr	(note_addr),
-	.note_pos	(note_pos)
+	.note_pos	(note_pos),
+	.note_speed	(note_speed)
 );
 
 display display (
@@ -84,6 +86,7 @@ display display (
 	.resetn		(resetn),
 	.note_addr	(note_addr),
 	.note_pos	(note_pos),
+	.note_speed	(note_speed),
 	.LEDR			(LEDR),
 	.HEX3			(HEX3),
 	.HEX2			(HEX2),

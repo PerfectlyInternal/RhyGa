@@ -11,8 +11,6 @@ module note_graphic #(
     parameter ALT = {COLOR_DEPTH{1'b0}},
 	 // object's width and height
 	 parameter WIDTH = 60, HEIGHT = 40,
-	 // how many pixels up to erase
-	 parameter ERASE_OFFSET = 10;
 	 // number of 50 MHz cycles between updates
 	 parameter updateSpeed = 26'd1000000
 ) (
@@ -21,6 +19,7 @@ module note_graphic #(
 	enable,
 	x,
 	y,
+	speed,
 	color,
 	VGA_x,
 	VGA_y,
@@ -35,6 +34,7 @@ input enable;
 
 input [nX-1:0] x;
 input [nY-1:0] y;
+input [nY-1:0] speed;
 input [COLOR_DEPTH-1:0] color;
 
 output wire [nX-1:0] VGA_x;
@@ -80,8 +80,10 @@ always @(posedge clock)
 /* --- FSM output updates --- */
 always @(*)
 	case (state)
-		IDLE:  begin rect_enable <= 0; draw_color <= ALT;	 draw_y <= y - ERASE_OFFSET; end
-		ERASE: begin rect_enable <= 1; draw_color <= ALT;	 draw_y <= y - ERASE_OFFSET; end
+		IDLE:  begin rect_enable <= 0; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
+		// Erase trailing pixels
+		ERASE: begin rect_enable <= 1; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
+		// Draw leading pixels
 		START: begin rect_enable <= 0; draw_color <= color; draw_y <= y; end
 		DRAW:	 begin rect_enable <= 1; draw_color <= color; draw_y <= y; end
 		DONE:	 begin rect_enable <= 0; draw_color <= color; draw_y <= y; end
@@ -96,7 +98,7 @@ rectangle rectangle (
 	.x				(x),
 	.y				(draw_y),
 	.w				(WIDTH),
-	.h				(HEIGHT),
+	.h				(speed),
 	.color		(draw_color),
 	
 	.VGA_x		(VGA_x),

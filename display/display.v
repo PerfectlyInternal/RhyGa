@@ -29,6 +29,7 @@ module display #(
 	
 	note_addr,
 	note_pos,
+	note_speed,
 	
 	LEDR,
 	HEX3, HEX2, HEX1, HEX0,
@@ -61,6 +62,7 @@ input clock;
 input	resetn;
 
 input [nY-1:0] note_pos;
+input [nY-1:0] note_speed;
 output [ADDR_BITS-1:0] note_addr;
 
 output [9:0] LEDR;
@@ -194,6 +196,7 @@ note_graphic #(
 	.enable		(note_en),
 	.x				(note_x_in),
 	.y				(note_y_in),
+	.speed		(note_speed),
 	.color		(note_color_in),
 	.VGA_x		(note_x),
 	.VGA_y	 	(note_y),
