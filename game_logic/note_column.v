@@ -53,19 +53,19 @@ wire [MAX_NOTES_BITS-1:0] lowest_note;
 
 wire [POS_BITS-1:0] lowest_note_error;
 
-wire [MAX_NOTES*POS_BITS-1:0] note_positions;
-wire [MAX_NOTES-1:0] note_dones;
+wire	[MAX_NOTES-1:0]				note_dones;
+wire	[MAX_NOTES*POS_BITS-1:0]	note_positions;
+reg	[MAX_NOTES*SPEED_BITS-1:0]	note_speeds;
 
-reg [MAX_NOTES*SPEED_BITS-1:0] note_speeds;
-
-reg [MAX_NOTES_BITS-1:0]	n_active_notes;
-reg [MAX_NOTES-1:0] 			active_notes;
-reg [(MAX_NOTES*MAX_NOTES_BITS)-1:0] note_order;
+reg [MAX_NOTES_BITS-1:0]					n_active_notes;
+reg [MAX_NOTES-1:0] 							active_notes;
+reg [(MAX_NOTES*MAX_NOTES_BITS)-1:0]	note_order;
 
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
 assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
+
 assign lowest_note_error = note_positions[(lowest_note+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION;
 
 assign note_active =	active_notes[note_idx];
@@ -81,8 +81,8 @@ always @(*)
 		RESET:	state_D <= IDLE;
 		IDLE:		state_D <= enable ? RUN : IDLE;
 		RUN:		state_D <= key ? SCORE : spawn_note ? SWAIT1 : RUN;
-		SWAIT1:	state_D <= SWAIT2;
-		SWAIT2:	state_D <= SPAWN;
+		SWAIT1:	state_D <= SWAIT2; // wait for ram to read out
+		SWAIT2:	state_D <= SPAWN;  // so that we spawn the right note
 		SPAWN:	state_D <= RUN;
 		SCORE:	state_D <= RUN;
 	endcase
@@ -95,7 +95,6 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-integer i, j;
 always @(posedge clock) begin
 	case (state)
 		RESET: begin
@@ -116,7 +115,8 @@ always @(posedge clock) begin
 				score_en <= 1'b1;
 				score <= MISS;
 				active_notes[lowest_note] <= 1'b0;
-				note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
+				// shift note otder down
+				note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
 				n_active_notes <= n_active_notes - 1;
 			end else begin
 				score_en <= 1'b0;
@@ -124,9 +124,9 @@ always @(posedge clock) begin
 		end
 		SPAWN: begin
 			// Find first inactive note and spawn it
-			note_speeds[(first_inactive_note+1)*POS_BITS-1 -: POS_BITS] <= spawn_note_speed;
+			note_speeds[(first_inactive_note+1)*SPEED_BITS-1 -: SPEED_BITS] <= spawn_note_speed;
+			note_order[(n_active_notes+1)*MAX_NOTES_BITS-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			active_notes[first_inactive_note] <= 1'b1;
-			note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			n_active_notes <= n_active_notes + 1'b1;
 		end
 		SCORE: begin

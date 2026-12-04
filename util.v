@@ -26,17 +26,22 @@ module prio_encoder #(
 
 	input wire clock;
 	input wire [(in_bits-1):0] in;
+	wor [(out_bits-1):0] mid;
 	output reg [(out_bits-1):0] out;
-
-	integer gi, gj;
+	
 	always @(posedge clock)
+		out <= mid;
+
+	genvar gi, gj;
+	generate
 		for(gi = 0; gi < in_bits; gi = gi + 1 ) begin : bi_gen
 			for(gj = 0; gj < out_bits; gj = gj + 1 ) begin : bj_gen
 				if (gi[gj]) begin
-					out[gj] <= in[gi];
+					assign mid[gj] = in[gi];
 				end
 			end
 		end
+	endgenerate
 endmodule
 
 module clock_counter #(

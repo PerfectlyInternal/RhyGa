@@ -32,7 +32,7 @@ localparam BG_COLOR = 9'b001001001;
 
 // Game logic configuration:
 localparam NUM_COLS 				= 4;   // Number of columns
-localparam MAX_NOTES_COLUMN	= 4;   // Maximum number of notes in column
+localparam MAX_NOTES_COLUMN	= 8;   // Maximum number of notes in column
 localparam SCORE_POSITION		= 220; // Where the scoring line sits
 localparam END_POSITION			= 275; // Where notes are considered off-screen and therefore misses
 
