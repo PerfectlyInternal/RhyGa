@@ -35,7 +35,7 @@ reg [1:0] state, state_D;
 assign done = state == DONE;
 
 /* --- FSM state declaration --- */
-parameter IDLE = 0, RUN = 1, DONE = 2;
+localparam IDLE = 0, RUN = 1, DONE = 2;
 
 /* --- FSM state updates --- */
 always @(*)
@@ -56,13 +56,7 @@ always @(posedge clock)
 	always @(*)
 	case (state)
 		IDLE:	position <= 0;
-		RUN: ;
+		RUN: if (step) position <= position + speed;
 		DONE:	position <= 0;
 	endcase
-
-	always @(posedge clock)
-		case (state)
-			RUN: if (step) position <= position + speed;
-			default: ;
-		endcase
 endmodule

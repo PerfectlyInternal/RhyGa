@@ -31,11 +31,13 @@ output wire [POSITION_BITS-1:0] note_pos;
 output wire [POSITION_BITS-1:0] note_speed;
 
 /* --- Internal wires & registers --- */
+wire clock_1KHz;
+
 wire any_pressed;
 wire playing;
 
-wire note_col;
-wire note_idx;
+wire [COL_BITS-1:0] note_col;
+wire [IDX_BITS-1:0] note_idx;
 
 wire [NUM_COLS-1:0] score_ens;
 wire [(NUM_COLS*SCORE_BITS)-1:0] scores;
@@ -46,8 +48,8 @@ reg [NUM_COLS-1:0] spawn_notes;
 reg [(NUM_COLS*POSITION_BITS)-1:0] spawn_note_speeds;
 
 reg [15:0] next_note_msec_cnt;
-reg [15:0] next_note_addr;
 wire next_note_rollover;
+reg [15:0] next_note_addr;
 wire [31:0] next_note_data;
 wire [15:0] next_note_time;
 wire [POSITION_BITS-1:0] next_note_speed;
@@ -70,7 +72,7 @@ assign next_note_speed = next_note_data[15+POSITION_BITS:16];
 assign next_note_col = next_note_data[15+POSITION_BITS+COL_BITS:16+COL_BITS];
 
 /* --- FSM state declaration --- */
-parameter RESET = 0, MAIN_MENU = 1, PLAY = 2, INC_ADDR = 3, SPAWN = 4, GAME_OVER = 5;
+localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, INC_ADDR = 3, SPAWN = 4, GAME_OVER = 5;
 
 /* --- FSM state updates --- */
 always @(*)
@@ -96,7 +98,7 @@ always @(*)
 		RESET: ;
 		MAIN_MENU: ;
 		PLAY: begin
-				spawn_notes[next_note_col] <= 0;
+				spawn_notes <= 0;
 				if (clock_1KHz)
 					next_note_msec_cnt <= next_note_msec_cnt + 1;
 			end
@@ -126,9 +128,9 @@ clock_counter #(
 	.Q			 ()
 );
 
-note_loader (
+note_loader note_loader (
 	.clock	(clock),
-	.address	(next_note_address),
+	.address	(next_note_addr),
 	.data		( ),
 	.wren		(1),
 	.q			(next_note_data)

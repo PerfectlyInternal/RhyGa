@@ -114,10 +114,13 @@ assign note_addr[IDX_BITS-1:0] = note_idx;
 
 assign all_notes_done = (note_idx == MAX_NOTES_COLUMN-1) & (note_col == NUM_COLS-1);
 
-assign LEDR[2:0]	= state;
+assign LEDR[0]	= state == IDLE;
+assign LEDR[1]	= state == DRAW_LINE;
+assign LEDR[2]	= state == DRAW_NOTE;
+assign LEDR[3]	= state == GET_NOTE;
 
 /* --- FSM state declaration --- */
-parameter IDLE = 0, DRAW_LINE = 1, DRAW_NOTE = 2, GET_NOTE = 3;
+localparam IDLE = 0, DRAW_LINE = 1, DRAW_NOTE = 2, GET_NOTE = 3;
 
 /* --- FSM state updates --- */
 always @ (*)
@@ -159,12 +162,7 @@ always @ (*)
 				MUX_color <= note_color;
 				MUX_write <= note_write;
 			end
-		GET_NOTE: ;
-	endcase
-
-	always @ (posedge clock)
-		case (state)
-			GET_NOTE: begin
+		GET_NOTE: begin
 				if (note_idx < MAX_NOTES_COLUMN-1)
 					note_idx <= note_idx + 1;
 				else
@@ -174,9 +172,12 @@ always @ (*)
 				else
 					note_col <= 0;
 			end
-		endcase
+	endcase
 
 /* --- Modules --- */
+hex7seg H0 (note_idx, HEX0);
+hex7seg H1 (note_col, HEX1);
+
 line #(
 	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)

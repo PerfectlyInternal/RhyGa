@@ -80,7 +80,7 @@ assign note_pos = note_positions[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
 assign note_speed = note_speeds[(note_idx+1)*POSITION_BITS-1 -: POSITION_BITS];
 
 /* --- FSM state declaration --- */
-parameter RESET = 0, IDLE = 1, RUN = 2, SPAWN = 3, SCORE = 4;
+localparam RESET = 0, IDLE = 1, RUN = 2, SPAWN = 3, SCORE = 4;
 
 /* --- FSM state updates --- */
 always @(*)
@@ -166,6 +166,7 @@ integer i, j;
 prio_encoder #(
 	.in_bits	(MAX_NOTES)
 ) U0 (
+	.clock(clock),
 	.in	(~active_notes),
 	.out	(first_inactive_note)
 );

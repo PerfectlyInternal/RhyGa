@@ -57,13 +57,13 @@ assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
 
-assign done_row = (XC >= w) | (y + YC > RES_Y);
-assign done_rect = (YC >= h) | (y + YC > RES_Y);
+assign done_row = (XC >= w);// | (y + YC > RES_Y);
+assign done_rect = (YC >= h);// | (y + YC > RES_Y);
 
 assign done = (state == DONE);
 
 /* --- FSM state declaration --- */
-parameter IDLE = 0, START = 1, START_ROW = 2, RUN = 3, END_ROW = 4, DONE = 5;
+localparam IDLE = 0, START = 1, START_ROW = 2, RUN = 3, END_ROW = 4, DONE = 5;
 
 /* --- FSM state updates --- */
 always @(*)
