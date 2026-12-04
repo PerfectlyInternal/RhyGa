@@ -63,7 +63,16 @@ parameter IDLE = 0, ERASE = 1, START = 2, DRAW = 3, DONE = 4;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE:  state_D <= enable ? ERASE : IDLE;
+		IDLE:  begin
+			if (!enable)
+				state_D = IDLE;
+			else if (speed == 0)
+				state_D = DONE;
+			else if (y >= HEIGHT + speed)
+				state_D = ERASE;
+			else
+				state_D = START;
+		end
 		ERASE: state_D <= draw_done ? START : ERASE;
 		START: state_D <= DRAW;
 		DRAW:	 state_D <= draw_done ? DONE : DRAW;
@@ -79,12 +88,10 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 always @(*)
-	default: rect_enable <= 0; draw_color <= ALT; draw_y <= 0;
 	case (state)
 		IDLE:  begin rect_enable <= 0; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
 		// Erase trailing pixels
-		ERASE: 
-			if (y - HEIGHT - speed >= 0) begin 
+		ERASE: begin
 			rect_enable <= 1; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
 		// Draw leading pixels
 		START: begin rect_enable <= 0; draw_color <= color; draw_y <= y; end
