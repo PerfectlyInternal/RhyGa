@@ -58,7 +58,7 @@ wire 			next_note_rollover;
 reg  [9:0]					next_note_addr;
 wire [31:0]					next_note_data;
 wire [15:0]					next_note_time;
-wire [COL_BITS-1:0]		next_note_col;
+wire [COL_BITS+15:16]	next_note_col;
 
 wire [NUM_COLS-1:0] keyne;  // need to convert on/off keys to falling edges
 

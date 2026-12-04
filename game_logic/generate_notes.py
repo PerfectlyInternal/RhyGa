@@ -7,18 +7,16 @@ INPUT_FILE = "notes.tim"
 @dataclass
 class Note:
     col:   int
-    speed: int
     time:  int
 
     def from_str(s: str, bpm: int):
-        col, speed, beat = s.split()
-        return Note(int(col), int(speed), int(60000 / (bpm * int(beat))))
+        col, beat = s.split()
+        return Note(int(col), int(60000 / (bpm * int(beat))))
 
     def to_word(self):
         assert self.col.bit_length() <= 2
-        assert self.speed.bit_length() <= 8
         assert self.time.bit_length() <= 16
-        whole_bits = (self.col << 24) + (self.speed << 16) + self.time
+        whole_bits = (self.col << 16) + self.time
         return whole_bits
 
 def write_mif(words):
