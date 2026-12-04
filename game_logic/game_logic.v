@@ -134,21 +134,12 @@ clock_counter #(
 	.Q			 ()
 );
 
-<<<<<<< HEAD
 note_loader note_loader (
 	.clock	(clock),
 	.address	(next_note_addr),
 	.data		( ),
 	.wren		(1),
 	.q			(next_note_data)
-=======
-note_loader U_loader (
-    .clock   (clock),
-    .address (next_note_addr),
-    .data    (32'd0),
-    .wren    (1'b0),
-    .q       (next_note_data)
->>>>>>> main
 );
 
 genvar n;
