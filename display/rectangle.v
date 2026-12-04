@@ -1,9 +1,9 @@
 /* Module that draws a rectangle on screen when enabled */
 module rectangle #(
     // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
-    parameter nX = 9,
+    parameter RES_X = 320,
     // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
-    parameter nY = 8,
+    parameter RES_Y = 240,
 	 // default to low color depth
 	 parameter COLOR_DEPTH = 9
 ) (
@@ -20,6 +20,9 @@ module rectangle #(
 	
 	done
 );
+/* --- Local parameters --- */
+localparam nX = $clog2(RES_X);
+localparam nY = $clog2(RES_Y);
 
 /* --- Ports --- */
 input clock;
@@ -41,6 +44,8 @@ output wire done;
 wire [nX-1:0] XC;
 wire [nY-1:0] YC;
 
+wire done_row, done_rect;
+
 reg Lxc, Lyc;
 reg Exc, Eyc;
 reg write;
@@ -51,6 +56,9 @@ assign VGA_write = write;
 assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
+
+assign done_row = (XC == w);
+assign done_rect = (YC == h) | (YC + y > RES_Y);
 
 assign done = (state == DONE);
 
@@ -63,8 +71,8 @@ always @(*)
 		IDLE: 		state_D <= enable ? START : IDLE;
 		START:		state_D <= START_ROW;
 		START_ROW:	state_D <= RUN;
-		RUN:			state_D <= XC == w ? END_ROW : RUN;
-		END_ROW:		state_D <= YC == h ? DONE : START_ROW;
+		RUN:			state_D <= done_row ? END_ROW : RUN;
+		END_ROW:		state_D <= done_rect ? DONE : START_ROW;
 		DONE:			state_D <= DONE;
 	endcase
 
