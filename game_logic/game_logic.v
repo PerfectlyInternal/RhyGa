@@ -19,7 +19,7 @@ module game_logic #(
 	score
 );
 /* --- Parameters --- */
-localparam COL_BITS = $clog2(NUM_COLS);
+localparam COL_BITS = 1;//$clog2(NUM_COLS);
 localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
 localparam POS_BITS = $clog2(END_POSITION);
 localparam SPEED_BITS = POS_BITS - 1;
@@ -58,7 +58,7 @@ reg [(NUM_COLS*SPEED_BITS)-1:0] 	spawn_note_speeds;
 reg  [15:0] next_note_msec_count;
 wire 			next_note_rollover;
 
-reg  [15:0]					next_note_addr;
+reg  [9:0]					next_note_addr;
 wire [31:0]					next_note_data;
 wire [15:0]					next_note_time;
 wire [SPEED_BITS-1:0]	next_note_speed;
@@ -81,7 +81,7 @@ assign next_note_speed	=	next_note_data[15+SPEED_BITS:16];
 assign next_note_col		=	next_note_data[15+SPEED_BITS+COL_BITS : 16+SPEED_BITS];
 
 /* --- FSM state declaration --- */
-localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, WAIT1 = 4, WAIT2 = 5, SCORE = 6, GAME_OVER = 7;
+localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, SCORE = 6, GAME_OVER = 7;
 
 /* --- FSM state updates --- */
 always @(*) begin
@@ -90,9 +90,7 @@ always @(*) begin
         MAIN_MENU: state_D = any_pressed ? PLAY : MAIN_MENU;
         PLAY:      state_D = score_ens != 0 ? SCORE : next_note_rollover ? SPAWN : PLAY;
 		  SCORE:		 state_D = PLAY;
-        SPAWN:     state_D = WAIT1;
-        WAIT1:     state_D = WAIT2;
-        WAIT2:     state_D = PLAY;
+        SPAWN:     state_D = PLAY;
         GAME_OVER: state_D = GAME_OVER;
         default:   state_D = RESET;
     endcase
@@ -130,6 +128,7 @@ always @(posedge clock) begin
 				next_note_addr <= 0;
 			end
 		SCORE: begin
+			spawn_notes <= 0;
 			for (i = 0; i < NUM_COLS; i = i + 1) begin
 				if (score_ens[i])
 					// 2x score per rank, starting at 0x10 for BAD and up to 0x40 for perfect

@@ -39,8 +39,8 @@ input key; // should be pulled high for 1 clock cycle every time the player pres
 // I/O to get note positions for drawing
 input [MAX_NOTES_BITS-1:0] note_idx;
 output 							note_active;
-output [POS_BITS-1:0] note_pos;
-output [SPEED_BITS-1:0] note_speed;
+output [POS_BITS-1:0] 		note_pos;
+output [SPEED_BITS-1:0] 	note_speed;
 
 output reg score_en; // pulled high when there is a score to be added
 output reg [RANK_BITS-1:0] score; // outputs the scoring state
@@ -49,9 +49,6 @@ output reg [RANK_BITS-1:0] score; // outputs the scoring state
 wire clock_50Hz;
 
 wire [MAX_NOTES_BITS-1:0] first_inactive_note;
-wire [MAX_NOTES_BITS-1:0] lowest_note;
-
-wire [POS_BITS-1:0] lowest_note_error;
 
 wire	[MAX_NOTES-1:0]				note_dones;
 wire	[MAX_NOTES*POS_BITS-1:0]	note_positions;
@@ -59,15 +56,10 @@ reg	[MAX_NOTES*SPEED_BITS-1:0]	note_speeds;
 
 reg [MAX_NOTES_BITS-1:0]					n_active_notes;
 reg [MAX_NOTES-1:0] 							active_notes;
-reg [(MAX_NOTES*MAX_NOTES_BITS)-1:0]	note_order;
 
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
-assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
-
-assign lowest_note_error = note_positions[(lowest_note+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION;
-
 assign note_active =	active_notes[note_idx];
 assign note_pos	 =	note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
 assign note_speed  =	note_speeds[(note_idx+1)*SPEED_BITS-1 -: SPEED_BITS];
@@ -95,6 +87,7 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
+integer i;
 always @(posedge clock) begin
 	case (state)
 		RESET: begin
@@ -102,7 +95,6 @@ always @(posedge clock) begin
 			n_active_notes <= 0;
 			score_en <= 0;
 			score <= 0;
-			note_order <= 0;
 			note_speeds <= 0;
 		end
 		IDLE:	begin
@@ -110,22 +102,17 @@ always @(posedge clock) begin
 			score <= 0;
 		end
 		RUN: begin
-			// Is the lowest note a miss?
-			if (active_notes[lowest_note] & note_dones[lowest_note]) begin
-				score_en <= 1'b1;
-				score <= MISS;
-				active_notes[lowest_note] <= 1'b0;
-				// shift note otder down
-				note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
-				n_active_notes <= n_active_notes - 1;
-			end else begin
-				score_en <= 1'b0;
+			score_en <= 1'b0;
+			for (i = 0; i < MAX_NOTES; i = i + 1) begin
+				if (active_notes[i] & note_dones[i]) begin
+					active_notes[i] <= 1'b0;
+					n_active_notes <= n_active_notes - 1;
+				end
 			end
 		end
 		SPAWN: begin
 			// Find first inactive note and spawn it
 			note_speeds[(first_inactive_note+1)*SPEED_BITS-1 -: SPEED_BITS] <= spawn_note_speed;
-			note_order[(n_active_notes+1)*MAX_NOTES_BITS-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			active_notes[first_inactive_note] <= 1'b1;
 			n_active_notes <= n_active_notes + 1'b1;
 		end
@@ -133,19 +120,19 @@ always @(posedge clock) begin
 			// Did the player score any notes?
 			if (n_active_notes > 0) begin
 				score_en <= 1'b1;
-				if (lowest_note_error < BAD_TOLERANCE) begin
-					active_notes[lowest_note] <= 1'b0;
-					// shift note order down
-					note_order[((MAX_NOTES-1)*MAX_NOTES_BITS)-1:0] <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
-					n_active_notes <= n_active_notes - 1;
-					if (lowest_note_error < PERFECT_TOLERANCE)
-						score <= PERFECT;
-					else if (lowest_note_error < GOOD_TOLERANCE)
-						score <= GOOD;
-					else
-						score <= BAD;
-				end else
-					score <= MISS;
+				for (i = 0; i < MAX_NOTES; i = i + 1) begin
+					if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < BAD_TOLERANCE) begin
+						active_notes[i] <= 1'b0;
+						n_active_notes <= n_active_notes - 1;
+						if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < PERFECT_TOLERANCE)
+							score <= PERFECT;
+						else if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < GOOD_TOLERANCE)
+							score <= GOOD;
+						else
+							score <= BAD;
+					end else
+						score <= MISS;
+				end
 			end else
 				score_en <= 1'b0;
 		end
@@ -153,9 +140,7 @@ always @(posedge clock) begin
 end
 
 /* --- Modules --- */
-prio_encoder #(
-	.in_bits	(MAX_NOTES)
-) U0 (
+prio_encoder U0 (
 	.clock(clock),
 	.in	(~active_notes),
 	.out	(first_inactive_note)

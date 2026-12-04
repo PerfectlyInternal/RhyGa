@@ -15,33 +15,25 @@ module neg_edge_det (
 	assign ne = ~sig & sig_dly;
 endmodule
 
-module prio_encoder #(
-	parameter in_bits = 8
-) (
+module prio_encoder (
 	clock,
 	in,
 	out
 );
-	localparam out_bits=$clog2(in_bits);
-
-	input wire clock;
-	input wire [(in_bits-1):0] in;
-	wor [(out_bits-1):0] mid;
-	output reg [(out_bits-1):0] out;
+	input clock;
+	input [7:0] in;
+	output reg [2:0] out;
 	
-	always @(posedge clock)
-		out <= mid;
-
-	genvar gi, gj;
-	generate
-		for(gi = 0; gi < in_bits; gi = gi + 1 ) begin : bi_gen
-			for(gj = 0; gj < out_bits; gj = gj + 1 ) begin : bj_gen
-				if (gi[gj]) begin
-					assign mid[gj] = in[gi];
-				end
-			end
-		end
-	endgenerate
+	always @(posedge clock) begin
+		if(in[7]==1)      out <= 3'b111;
+		else if(in[6]==1) out <= 3'b110;
+		else if(in[5]==1) out <= 3'b101;
+		else if(in[4]==1) out <= 3'b100;
+		else if(in[3]==1) out <= 3'b011;
+		else if(in[2]==1) out <= 3'b010;
+		else if(in[1]==1) out <= 3'b001;
+		else              out <= 3'b000;
+	end
 endmodule
 
 module clock_counter #(

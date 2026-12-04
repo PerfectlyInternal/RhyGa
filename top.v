@@ -163,14 +163,4 @@ hex7seg H5 (score[23:20], HEX5);
 //	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
 //);
 
-/*
-keyboard keyboard (
-	.CLOCK_50		(CLOCK_50),
-	.reset			(~resetn),
-	.PS2_CLK			(PS2_CLK),
- .PS2_DAT			(PS2_DAT),
-	.keys_pressed	(LEDR[9])
-);
-*/
-
 endmodule

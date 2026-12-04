@@ -78,8 +78,8 @@ reg  [Y_BITS-1:0]			MUX_y;
 reg  [COLOR_DEPTH-1:0]	MUX_color;
 reg  							MUX_write;
 
-wire line_en, note_en;
-wire line_done, note_done;
+wire clear_en, line_en, note_en;
+wire clear_done, line_done, note_done;
 wire all_notes_done;
 
 reg [2:0] state, state_D;
@@ -98,39 +98,46 @@ assign note_color_in =
 	(note_col == 2) ? note_color3 :
 	(note_col == 3) ? note_color4 : note_color_err;
 
+assign clear_en = (state == CLEAR);
 assign line_en = (state == DRAW_LINE);
 assign note_en	= (state == DRAW_NOTE);
 
-assign all_notes_done = (note_idx == MAX_NOTES_COLUMN-1) & (note_col == NUM_COLS-1);
+assign all_notes_done = (note_idx == MAX_NOTES_COLUMN-1); //& (note_col == NUM_COLS-1);
 
-assign LEDR[0]	= state == IDLE;
+assign LEDR[0]	= state == CLEAR;
 assign LEDR[1]	= state == DRAW_LINE;
 assign LEDR[2]	= state == DRAW_NOTE;
 assign LEDR[3]	= state == GET_NOTE;
 
 /* --- FSM state declaration --- */
-localparam IDLE = 0, DRAW_LINE = 1, DRAW_NOTE = 2, GET_NOTE = 3;
+localparam CLEAR = 0, IDLE = 1, DRAW_LINE = 2, DRAW_NOTE = 3, GET_NOTE = 4;
 
 /* --- FSM state updates --- */
 always @ (*)
 	case (state)
-		// TODO: VSYNC
-		IDLE:			state_D <= DRAW_LINE;
-		DRAW_LINE:	state_D <= line_done	? DRAW_NOTE : DRAW_LINE;
-		DRAW_NOTE:	state_D <= note_done ? GET_NOTE : DRAW_NOTE;
-		GET_NOTE:	state_D <= all_notes_done ? IDLE : DRAW_NOTE;
+		CLEAR:		state_D = clear_done ? IDLE : CLEAR;
+		IDLE:			state_D = DRAW_LINE;
+		DRAW_LINE:	state_D = line_done	? DRAW_NOTE : DRAW_LINE;
+		DRAW_NOTE:	state_D = note_done ? GET_NOTE : DRAW_NOTE;
+		GET_NOTE:	state_D = all_notes_done ? IDLE : DRAW_NOTE;
 	endcase
 
 /* --- FSM Flip Flop --- */
 always @(posedge clock)
 	if (~resetn)
-		state <= IDLE;
+		state <= CLEAR;
 	else
 		state <= state_D;
 
 /* --- FSM output updates --- */
 always @ (*)
 	case (state)
+		CLEAR: begin
+			MUX_x <= clear_x;
+			MUX_y <= clear_y;
+			MUX_color <= clear_color;
+			MUX_write <= clear_write;
+		end
 		IDLE: begin
 			MUX_x <= 0;
 			MUX_y <= 0;
@@ -159,10 +166,6 @@ always @ (*)
 
 always @ (posedge clock)
 	case (state)
-		IDLE: begin
-			note_col <= 0;
-			note_idx <= 0;
-		end
 		GET_NOTE: begin
 			if (note_idx < MAX_NOTES_COLUMN-1)
 				note_idx <= note_idx + 1;
@@ -174,9 +177,29 @@ always @ (posedge clock)
 					note_col <= 0;
 			end
 		end
+		default: ;
 	endcase
 
 /* --- Modules --- */
+rectangle #(
+	.RES_X	 	 (RES_X),
+	.RES_Y	 	 (RES_Y),
+	.COLOR_DEPTH (COLOR_DEPTH)
+) clear (
+	.clock		(clock),
+	.resetn		(resetn & clear_en),
+	.x				(0),
+	.y				(0),
+	.w				(RES_X),
+	.h				(RES_Y),
+	.color		(BG_COLOR),
+	.VGA_x		(clear_x),
+	.VGA_y		(clear_y),
+	.VGA_color	(clear_color),
+	.VGA_write	(clear_write),
+	.done			(clear_done)
+);
+
 rectangle #(
 	.RES_X	 	 (RES_X),
 	.RES_Y	 	 (RES_Y),
