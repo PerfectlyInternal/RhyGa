@@ -65,7 +65,7 @@ localparam IDLE = 0, START = 1, START_ROW = 2, RUN = 3, END_ROW = 4, DONE = 5;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE: 		state_D = ~resetn ? IDLE : START;
+		IDLE: 		state_D = START;
 		START:		state_D = START_ROW;
 		START_ROW:	state_D = RUN;
 		RUN:			state_D = done_row ? END_ROW : RUN;

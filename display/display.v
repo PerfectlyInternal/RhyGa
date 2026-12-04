@@ -110,11 +110,12 @@ assign LEDR[2]	= state == DRAW_NOTE;
 assign LEDR[3]	= state == GET_NOTE;
 
 /* --- FSM state declaration --- */
-localparam CLEAR = 0, IDLE = 1, DRAW_LINE = 2, DRAW_NOTE = 3, GET_NOTE = 4;
+localparam RESET = 0, CLEAR = 1, IDLE = 2, DRAW_LINE = 3, DRAW_NOTE = 4, GET_NOTE = 5;
 
 /* --- FSM state updates --- */
 always @ (*)
 	case (state)
+		RESET:		state_D = CLEAR;
 		CLEAR:		state_D = clear_done ? IDLE : CLEAR;
 		IDLE:			state_D = DRAW_LINE;
 		DRAW_LINE:	state_D = line_done	? DRAW_NOTE : DRAW_LINE;
