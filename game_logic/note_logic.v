@@ -1,6 +1,6 @@
 module note_logic #(
 	// At what point the note should be off screen
-	parameter END_POSITION = 360
+	parameter END_POSITION = 240
 ) (
 	clock,
 	resetn,
