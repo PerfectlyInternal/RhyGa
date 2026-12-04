@@ -15,9 +15,7 @@ localparam POSITION_BITS = $clog2(END_POSITION);
 
 /* --- Ports --- */
 input clock;
-input resetn;
-
-input restart; // pull high to put the note back at the start
+input resetn; // pull low to reset to pos 0 and not moving
 input step; // pull high to allow the note to take a step
 
 input [POSITION_BITS-1:0] speed; // how many pixels the note steps each time
@@ -38,9 +36,9 @@ localparam IDLE = 0, RUN = 1, DONE = 2;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE:	state_D <= ~restart ? RUN : IDLE;
-		RUN:	state_D <= position >= END_POSITION ? DONE : restart ? IDLE : RUN;
-		DONE:	state_D <= restart ? IDLE : DONE;
+		IDLE:	state_D <= RUN;
+		RUN:	state_D <= position >= END_POSITION ? DONE : RUN;
+		DONE:	state_D <= DONE;
 	endcase
 
 /* --- FSM Flip Flop --- */
@@ -51,10 +49,10 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-	always @(posedge clock)
+always @(posedge clock)
 	case (state)
 		IDLE:	position <= 0;
-		RUN: if (step) position <= position + speed;
+		RUN:  if (step) position <= position + speed;
 		DONE:	position <= 0;
 	endcase
 endmodule

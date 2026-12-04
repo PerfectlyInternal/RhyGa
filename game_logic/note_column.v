@@ -167,7 +167,7 @@ prio_encoder #(
 );
 
 clock_counter #(
-	.bits (20),
+	.bits (32),
 	// 50Hz counter
 	.n		(1000000)
 ) C1 (
@@ -185,8 +185,7 @@ generate
 			.END_POSITION	(END_POSITION)
 		) note (
 			.clock	(clock),
-			.resetn	(resetn),
-			.restart	(~active_notes[n]),
+			.resetn	(active_notes[n]),
 			.step		(clock_50Hz),
 			.speed	(note_speeds[(n+1)*POSITION_BITS-1 -: POSITION_BITS]),
 			.done		(note_dones[n]),

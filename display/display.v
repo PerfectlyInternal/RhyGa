@@ -138,26 +138,26 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-always @ (*) begin
+always @ (*)
 	case (state)
 		IDLE: begin
-				MUX_x <= 0;
-				MUX_y <= 0;
-				MUX_color <= 0;
-				MUX_write <= 0;
-			end
+			MUX_x <= 0;
+			MUX_y <= 0;
+			MUX_color <= 0;
+			MUX_write <= 0;
+		end
 		DRAW_LINE: begin
-				MUX_x <= line_x;
-				MUX_y <= line_y;
-				MUX_color <= line_color;
-				MUX_write <= line_write;
-			end
+			MUX_x <= line_x;
+			MUX_y <= line_y;
+			MUX_color <= line_color;
+			MUX_write <= line_write;
+		end
 		DRAW_NOTE: begin
-				MUX_x <= note_x;
-				MUX_y <= note_y;
-				MUX_color <= note_color;
-				MUX_write <= note_write;
-			end
+			MUX_x <= note_x;
+			MUX_y <= note_y;
+			MUX_color <= note_color;
+			MUX_write <= note_write;
+		end
 		GET_NOTE: begin
 			MUX_x <= 0;
 			MUX_y <= 0;
@@ -165,25 +165,24 @@ always @ (*) begin
 			MUX_write <= 0;
 		end
 	endcase
-end
 
 always @ (posedge clock)
 	case (state)
 		IDLE: begin
-				note_col <= 0;
-				note_idx <= 0;
-			end
+			note_col <= 0;
+			note_idx <= 0;
+		end
 		GET_NOTE: begin
-				if (note_idx < MAX_NOTES_COLUMN-1)
-					note_idx <= note_idx + 1;
-				else begin
-					note_idx <= 0;
-					if (note_col < NUM_COLS-1)
-						note_col <= note_col + 1;
-					else
-						note_col <= 0;
-				end
+			if (note_idx < MAX_NOTES_COLUMN-1)
+				note_idx <= note_idx + 1;
+			else begin
+				note_idx <= 0;
+				if (note_col < NUM_COLS-1)
+					note_col <= note_col + 1;
+				else
+					note_col <= 0;
 			end
+		end
 	endcase
 
 /* --- Modules --- */
