@@ -139,6 +139,13 @@ always @(posedge clock)
 /* --- FSM output updates --- */
 always @ (*)
 	case (state)
+		default: begin	MUX_x <= 0;
+				MUX_y <= 0;
+				MUX_color <= 0;
+				MUX_write <= 0;
+				note_col <= 0;
+				note_idx <= 0;
+		end
 		IDLE: begin
 				MUX_x <= 0;
 				MUX_y <= 0;
