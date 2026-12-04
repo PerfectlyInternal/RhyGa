@@ -17,6 +17,7 @@ module display #(
    parameter RES_X, RES_Y,
    parameter COLOR_DEPTH,
 	parameter BG_COLOR,
+	parameter NOTE_SPEED,
 	parameter NOTE_WIDTH, NOTE_HEIGHT,
 	parameter SCORE_LINE_WIDTH, SCORE_LINE_HEIGHT, SCORE_LINE_POS,
 	parameter NUM_COLS,
@@ -28,7 +29,6 @@ module display #(
 	note_idx,
 	note_active,
 	note_pos,
-	note_speed,
 	LEDR,
 	VGA_R, VGA_G, VGA_B,
 	VGA_HS, VGA_VS,
@@ -38,7 +38,6 @@ module display #(
 /* --- Local Parameters --- */
 localparam X_BITS = $clog2(RES_X);
 localparam Y_BITS = $clog2(RES_Y) + 1; // extra bit for oob logic
-localparam SPEED_BITS = Y_BITS - 1;
 localparam COL_BITS = $clog2(NUM_COLS);
 localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
 localparam nNotes = NUM_COLS * MAX_NOTES_COLUMN;
@@ -56,7 +55,6 @@ input	resetn;
 
 input 							note_active;
 input [Y_BITS-1:0]			note_pos;
-input [SPEED_BITS-1:0]		note_speed;
 output reg [COL_BITS-1:0]	note_col;
 output reg [IDX_BITS-1:0]	note_idx;
 
@@ -232,7 +230,7 @@ note_graphic #(
 	.resetn		(resetn & note_en),
 	.x				(note_x_in),
 	.y				(note_y_in),
-	.speed		(note_speed),
+	.speed		(NOTE_SPEED),
 	.color		(note_color_in),
 	.VGA_x		(note_x),
 	.VGA_y	 	(note_y),

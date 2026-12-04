@@ -109,7 +109,6 @@ game_logic #(
 	.note_idx	(note_idx),
 	.note_active(note_active),
 	.note_pos	(note_pos),
-	.note_speed	(note_speed),
 	.score		(score)
 );
 
@@ -119,6 +118,7 @@ display #(
 	.RES_Y				 (RES_Y),
    .COLOR_DEPTH		 (COLOR_DEPTH),
 	.BG_COLOR			 (BG_COLOR),
+	.NOTE_SPEED			 (NOTE_SPEED),
 	.NOTE_WIDTH			 (NOTE_WIDTH),
 	.NOTE_HEIGHT		 (NOTE_HEIGHT),
 	.SCORE_LINE_WIDTH	 (SCORE_LINE_WIDTH),
@@ -133,7 +133,6 @@ display #(
 	.note_idx	(note_idx),
 	.note_active(note_active),
 	.note_pos	(note_pos),
-	.note_speed	(note_speed),
 	.LEDR			(LEDR[6:0]),
 	.VGA_R		(VGA_R),
 	.VGA_G		(VGA_G),
