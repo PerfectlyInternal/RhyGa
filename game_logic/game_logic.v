@@ -4,7 +4,7 @@ module game_logic #(
 	// Maximum number of notes in column
 	parameter MAX_NOTES_COLUMN = 4,
 	// At what point the note should be off screen
-	parameter END_POSITION = 320
+	parameter END_POSITION = 240
 ) (
 	clock,
 	resetn,
@@ -144,7 +144,8 @@ genvar n;
 generate
 	for (n = 0; n < NUM_COLS; n = n + 1) begin : cols
 		note_column #(
-			.MAX_NOTES	(MAX_NOTES_COLUMN)
+			.MAX_NOTES	(MAX_NOTES_COLUMN),
+			.END_POSITION(END_POSITION)
 		) col (
 			.clock				(clock),
 			.resetn				(resetn),
