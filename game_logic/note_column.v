@@ -101,7 +101,7 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 integer i, j;
-always @(*)
+	always @(posedge clock)
 	case (state)
 		RESET: begin
 				// Reset everything

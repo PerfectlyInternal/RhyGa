@@ -159,7 +159,12 @@ always @ (*)
 				MUX_color <= note_color;
 				MUX_write <= note_write;
 			end
-		GET_NOTE: begin
+		GET_NOTE: ;
+	endcase
+
+	always @ (posedge clock)
+		case (state)
+			GET_NOTE: begin
 				if (note_idx < MAX_NOTES_COLUMN-1)
 					note_idx <= note_idx + 1;
 				else
@@ -169,7 +174,7 @@ always @ (*)
 				else
 					note_col <= 0;
 			end
-	endcase
+		endcase
 
 /* --- Modules --- */
 line #(

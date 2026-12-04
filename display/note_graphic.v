@@ -79,10 +79,13 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 always @(*)
+	default: rect_enable <= 0; draw_color <= ALT; draw_y <= 0;
 	case (state)
 		IDLE:  begin rect_enable <= 0; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
 		// Erase trailing pixels
-		ERASE: begin rect_enable <= 1; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
+		ERASE: 
+			if (y - HEIGHT - speed >= 0) begin 
+			rect_enable <= 1; draw_color <= ALT;	 draw_y <= y - HEIGHT - speed; end
 		// Draw leading pixels
 		START: begin rect_enable <= 0; draw_color <= color; draw_y <= y; end
 		DRAW:	 begin rect_enable <= 1; draw_color <= color; draw_y <= y; end
