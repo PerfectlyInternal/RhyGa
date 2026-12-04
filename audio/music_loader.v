@@ -5,7 +5,7 @@ module music_loader (
 );
 
 // Port Definitions
-input	 [15:0]  address;
+input	 [9:0]  address;
 input	 			clock;
 output [31:0]  q;
 
@@ -49,7 +49,7 @@ altsyncram	altsyncram_component (
 defparam
 	altsyncram_component.clock_enable_input_a = "BYPASS",
 	altsyncram_component.clock_enable_output_a = "BYPASS",
-	altsyncram_component.init_file = "../audio/notes.mif",
+	altsyncram_component.init_file = "../notes_synth.mif",
 	altsyncram_component.intended_device_family = "Cyclone V",
 	altsyncram_component.lpm_hint = "ENABLE_RUNTIME_MOD=NO",
 	altsyncram_component.lpm_type = "altsyncram",
@@ -60,7 +60,7 @@ defparam
 	altsyncram_component.power_up_uninitialized = "FALSE",
 	altsyncram_component.ram_block_type = "M10K",
 	altsyncram_component.read_during_write_mode_port_a = "NEW_DATA_NO_NBE_READ",
-	altsyncram_component.widthad_a = 16,
+	altsyncram_component.widthad_a = 10,
 	altsyncram_component.width_a = 32,
 	altsyncram_component.width_byteena_a = 1;
 endmodule

@@ -191,7 +191,7 @@ rectangle #(
 	.y				(0),
 	.w				(RES_X),
 	.h				(RES_Y),
-	.color		(BG_COLOR),
+	.color		(9'b000000000),
 	.VGA_x		(clear_x),
 	.VGA_y		(clear_y),
 	.VGA_color	(clear_color),

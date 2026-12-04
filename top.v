@@ -43,7 +43,7 @@ localparam SCORE_LINE_WIDTH	= RES_X;
 localparam SCORE_LINE_HEIGHT	= 2;
 
 // Difficulty options:
-localparam NOTE_SPEED = 2;
+localparam NOTE_SPEED = 3;
 localparam PERFECT_TOLERANCE	= 10;
 localparam GOOD_TOLERANCE		= 25;
 localparam BAD_TOLERANCE		= 50;
@@ -144,16 +144,19 @@ display #(
 	.VGA_CLK		(VGA_CLK)
 );
 
-hex7seg H0 (score[3:0],   HEX0);
-hex7seg H1 (score[7:4],   HEX1);
+//hex7seg H0 (score[3:0],   HEX0);
+//hex7seg H1 (score[7:4],   HEX1);
 hex7seg H2 (score[11:8],  HEX2);
 hex7seg H3 (score[15:12], HEX3);
 hex7seg H4 (score[19:16], HEX4);
 hex7seg H5 (score[23:20], HEX5);
 
-synthesizer synthesizer (
+synthesizer #(
+	.STARTUP_DELAY	(20 * (SCORE_POSITION / NOTE_SPEED))
+) synthesizer (
 	.clock			(CLOCK_50),
 	.resetn			(resetn),
+	.enable			(resetn),
 	.AUD_ADCDAT		(AUD_ADCDAT),
 	.AUD_BCLK		(AUD_BCLK),
 	.AUD_ADCLRCK	(AUD_ADCLRCK),
@@ -161,7 +164,9 @@ synthesizer synthesizer (
 	.AUD_XCK			(AUD_XCK),
 	.AUD_DACDAT		(AUD_DACDAT),
 	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
-	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
+	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK),
+	.hex0				(HEX0),
+	.hex1				(HEX1)
 );
 
 endmodule

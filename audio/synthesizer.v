@@ -1,4 +1,6 @@
-module synthesizer(
+module synthesizer #(
+	parameter STARTUP_DELAY = 0
+) (
 	clock,
 	resetn,
 	enable,
@@ -11,7 +13,9 @@ module synthesizer(
 	AUD_DACDAT,
 	
 	FPGA_I2C_SDAT,
-	FPGA_I2C_SCLK
+	FPGA_I2C_SCLK,
+	
+	hex0, hex1
 );
 /* --- Ports --- */
 input			clock;
@@ -31,6 +35,8 @@ output		AUD_DACDAT;
 
 output		FPGA_I2C_SCLK;
 
+output [6:0] 	hex0, hex1;
+
 /* --- Internal wires & registers --- */
 wire				audio_out_allowed;
 wire	[31:0]	audio_out; // Only one channel, no L/R
@@ -48,6 +54,10 @@ reg	[31:0]	note_address;
 
 reg	[31:0]	msec_timer;
 reg	[15:0]	msec_cnt;
+reg				startup_delay_passed;
+
+hex7seg H0 (msec_timer[12:9], hex0);
+hex7seg H1 (msec_timer[8:5], hex1);
 
 /* --- Sequential Logic --- */
 always @(posedge clock) begin
@@ -55,22 +65,29 @@ always @(posedge clock) begin
 		note_address <= 0;
 		msec_cnt <= 0;
 		msec_timer <= 0;
+		startup_delay_passed <= 0;
 	end
 	if(enable) begin
 		if(msec_cnt >= 50000) begin
 			msec_cnt <= 0;
-			if(msec_timer >= note_time) begin
-				if (note_address >= 6) note_address <= 0;
-				else note_address <= note_address + 1;
+			if (startup_delay_passed) begin
+				if(msec_timer >= note_time) begin
+					if (note_address >= 32) note_address <= 0;
+					else note_address <= note_address + 1;
+					msec_timer <= 0;
+				end else msec_timer <= msec_timer + 1;
+			end else if (msec_timer >= STARTUP_DELAY) begin
+				startup_delay_passed <= 1;
 				msec_timer <= 0;
-			end else msec_timer <= msec_timer + 1;
+			end else
+				msec_timer <= msec_timer + 1;
 		end else msec_cnt <= msec_cnt + 1;
 	end
 end
 
 /* --- Wire assignments --- */
 assign audio_out 			= ch1_out;
-assign write_audio_out	= audio_out_allowed;
+assign write_audio_out	= audio_out_allowed & startup_delay_passed;
 
 /* --- Modules --- */
 music_loader music_loader (

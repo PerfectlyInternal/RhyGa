@@ -49,7 +49,7 @@ altsyncram	altsyncram_component (
 defparam
 	altsyncram_component.clock_enable_input_a = "BYPASS",
 	altsyncram_component.clock_enable_output_a = "BYPASS",
-	altsyncram_component.init_file = "../game_logic/notes.mif",
+	altsyncram_component.init_file = "../notes_game.mif",
 	altsyncram_component.intended_device_family = "Cyclone V",
 	altsyncram_component.lpm_hint = "ENABLE_RUNTIME_MOD=NO",
 	altsyncram_component.lpm_type = "altsyncram",

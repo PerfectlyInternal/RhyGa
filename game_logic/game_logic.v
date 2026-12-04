@@ -55,10 +55,10 @@ reg [NUM_COLS-1:0] 					spawn_notes;
 reg  [15:0] next_note_msec_count;
 wire 			next_note_rollover;
 
-reg  [9:0]					next_note_addr;
-wire [31:0]					next_note_data;
-wire [15:0]					next_note_time;
-wire [COL_BITS+15:16]	next_note_col;
+reg  [9:0]			next_note_addr;
+wire [31:0]			next_note_data;
+wire [19:0]			next_note_time;
+wire [COL_BITS:0]	next_note_col;
 
 wire [NUM_COLS-1:0] keyne;  // need to convert on/off keys to falling edges
 
@@ -73,8 +73,8 @@ assign note_pos = 	note_poss[(note_col+1)*POS_BITS-1 -: POS_BITS];
 
 assign next_note_rollover = next_note_msec_count >= next_note_time;
 
-assign next_note_time	=	next_note_data[15:0];
-assign next_note_col		=	next_note_data[15+COL_BITS : 16];
+assign next_note_time	=	next_note_data[19:0];
+assign next_note_col		=	next_note_data[20+COL_BITS:20];
 
 /* --- FSM state declaration --- */
 localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, SWAIT1 = 4, SWAIT2 = 5, SCORE = 6, GAME_OVER = 7;
@@ -123,7 +123,8 @@ always @(posedge clock) begin
 		end
 		SWAIT2: begin
 			next_note_msec_count <= 0;
-			spawn_notes[next_note_col] <= 1'b1;
+			if (next_note_col < NUM_COLS)
+				spawn_notes[next_note_col] <= 1'b1;
 		end
 		SCORE: begin
 			spawn_notes <= 0;
