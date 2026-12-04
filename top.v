@@ -56,7 +56,7 @@ localparam SCORE_BITS = 24; // 3 bytes => 6 hex displays
 
 /* --- Ports --- */
 input			CLOCK_50;
-input [3:0]	KEY;
+input [0:3]	KEY; // reverse order so it's left -> right
 input [9:0]	SW;
 
 input		AUD_ADCDAT;
@@ -102,7 +102,7 @@ game_logic #(
 ) game_logic (
 	.clock		(CLOCK_50),
 	.resetn		(resetn),
-	.keysn		(KEY[0:3]), // reverse order so it's left -> right
+	.keysn		(KEY),
 	.note_col	(note_col),
 	.note_idx	(note_idx),
 	.note_active(note_active),
