@@ -54,10 +54,10 @@ output reg [SCORE_BITS-1:0] score; // outputs the scoring state
 /* --- Internal wires & registers --- */
 wire clock_50Hz;
 
-wire [MAX_NOTES_BITS-1:0]	first_inactive_note;
-wire [MAX_NOTES_BITS-1:0]	lowest_note;
+wire [MAX_NOTES_BITS-1:0] first_inactive_note;
+wire [MAX_NOTES_BITS-1:0] lowest_note;
 
-wire [POSITION_BITS-1:0]	lowest_note_error;
+wire [POSITION_BITS-1:0] lowest_note_error;
 
 wire [MAX_NOTES*POSITION_BITS-1:0] note_positions;
 wire [MAX_NOTES-1:0] note_dones;
