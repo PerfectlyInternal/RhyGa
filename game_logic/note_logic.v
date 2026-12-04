@@ -53,16 +53,10 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-	always @(*)
+	always @(posedge clock)
 	case (state)
 		IDLE:	position <= 0;
-		RUN: ;
+		RUN: if (step) position <= position + speed;;
 		DONE:	position <= 0;
 	endcase
-
-	always @(posedge clock)
-		case (state)
-			RUN: if (step) position <= position + speed;
-			default: ;
-		endcase
 endmodule
