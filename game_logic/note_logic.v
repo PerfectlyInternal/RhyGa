@@ -1,6 +1,6 @@
 module note_logic #(
 	// At what point the note should be off screen
-	parameter END_POSITION = 360
+	parameter END_POSITION = 240
 ) (
 	clock,
 	resetn,
@@ -53,7 +53,7 @@ always @(posedge clock)
 		state <= state_D;
 
 /* --- FSM output updates --- */
-	always @(*)
+	always @(posedge clock)
 	case (state)
 		IDLE:	position <= 0;
 		RUN: if (step) position <= position + speed;

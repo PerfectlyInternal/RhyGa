@@ -63,7 +63,16 @@ localparam IDLE = 0, ERASE = 1, START = 2, DRAW = 3, DONE = 4;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE:  state_D <= enable ? ERASE : IDLE;
+		IDLE:  begin
+			if (!enable)
+				state_D = IDLE;
+			else if (speed == 0)
+				state_D = DONE;
+			else if (y >= HEIGHT + speed)
+				state_D = ERASE;
+			else
+				state_D = START;
+		end
 		ERASE: state_D <= draw_done ? START : ERASE;
 		START: state_D <= DRAW;
 		DRAW:	 state_D <= draw_done ? DONE : DRAW;

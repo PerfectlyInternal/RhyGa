@@ -57,8 +57,8 @@ assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
 
-assign done_row = (XC >= w);// | (y + YC > RES_Y);
-assign done_rect = (YC >= h);// | (y + YC > RES_Y);
+assign done_row = (XC >= w) | (y + YC >= RES_Y);
+assign done_rect = (YC >= h) | (y + YC >= RES_Y);
 
 assign done = (state == DONE);
 
@@ -87,7 +87,7 @@ always @(posedge clock)
 always @(*)
 	case (state)
 		IDLE: 		begin Lxc <= 1; Lyc <= 1; Exc <= 0; Eyc <= 0; write <= 0; end
-		START: 		begin Lxc <= 1; Lyc <= 1; Exc <= 1; Eyc <= 0; write <= 1; end
+		START: 		begin Lxc <= 1; Lyc <= 1; Exc <= 1; Eyc <= 0; write <= 0; end
 		START_ROW:	begin Lxc <= 0; Lyc <= 0; Exc <= 1; Eyc <= 0; write <= 1; end
 		RUN:			begin Lxc <= 0; Lyc <= 0; Exc <= 1; Eyc <= 0; write <= 1; end
 		END_ROW: 	begin Lxc <= 1; Lyc <= 0; Exc <= 1; Eyc <= 1; write <= 0; end

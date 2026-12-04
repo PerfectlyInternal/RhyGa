@@ -2,7 +2,7 @@ module note_column #(
 	// Maximum number of notes in column
 	parameter MAX_NOTES = 4,
 	// At what point the note should be off screen
-	parameter END_POSITION = 320,
+	parameter END_POSITION = 240,
 	// At what point the notes should be possible to score
 	parameter SCORE_POSITION = 200,
 	// Error thresholds for scoring
@@ -102,11 +102,16 @@ always @(posedge clock)
 /* --- FSM output updates --- */
 integer i, j;
 	always @(posedge clock)
+		score_en <= 0;
 	case (state)
 		RESET: begin
 				// Reset everything
 				active_notes <= 0;
 				n_active_notes <= 0;
+				score_en <= 0; 
+				score <= 0; 
+				note_order <= 0; 
+				note_speeds <= 0;
 				for (i = 0; i < MAX_NOTES; i = i + 1) begin
 					note_restarts[i] <= 1;
 					note_starts[i] <= 0;
@@ -129,8 +134,6 @@ integer i, j;
 						note_starts[j] <= 0;
 					end
 				end
-				// Reset output reg
-				score_en <= 0;
 			end
 		SPAWN: begin
 				// Find first inactive note and spawn it
@@ -143,7 +146,7 @@ integer i, j;
 			end
 		SCORE: begin
 				// Did the player score any notes?
-				if (key) begin
+				if (n_active_notes > 0) begin
 					score_en <= 1;
 					if (lowest_note_error < BAD_TOLERANCE) begin
 						if (lowest_note_error < PERFECT_TOLERANCE)

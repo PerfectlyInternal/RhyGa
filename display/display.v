@@ -141,14 +141,16 @@ always @(posedge clock)
 
 /* --- FSM output updates --- */
 always @ (*)
+	MUX_x <= 0;
+	MUX_y <= 0;
+	MUX_color <= 0;
+	MUX_write <= 0;
 	case (state)
 		IDLE: begin
 				MUX_x <= 0;
 				MUX_y <= 0;
 				MUX_color <= 0;
 				MUX_write <= 0;
-				note_col <= 0;
-				note_idx <= 0;
 			end
 		DRAW_LINE: begin
 				MUX_x <= line_x;
@@ -162,15 +164,25 @@ always @ (*)
 				MUX_color <= note_color;
 				MUX_write <= note_write;
 			end
+		GET_NOTE: ;
+	endcase
+
+always @ (posedge clock)
+	case (state)
+		IDLE: begin
+				note_col <= 0;
+				note_idx <= 0;
+			end
 		GET_NOTE: begin
 				if (note_idx < MAX_NOTES_COLUMN-1)
 					note_idx <= note_idx + 1;
-				else
+				else begin
 					note_idx <= 0;
-				if (note_col < NUM_COLS-1)
-					note_col <= note_col + 1;
-				else
-					note_col <= 0;
+					if (note_col < NUM_COLS-1)
+						note_col <= note_col + 1;
+					else
+						note_col <= 0;
+				end
 			end
 	endcase
 
