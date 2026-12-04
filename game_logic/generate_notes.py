@@ -16,9 +16,9 @@ class Note:
 
     def to_word(self):
         assert self.col.bit_length() <= 2
-        assert self.speed.bit_length() <= 9
+        assert self.speed.bit_length() <= 8
         assert self.time.bit_length() <= 16
-        whole_bits = (self.col << 27) + (self.speed << 25) + self.time
+        whole_bits = (self.col << 24) + (self.speed << 16) + self.time
         return whole_bits
 
 def write_mif(words):
