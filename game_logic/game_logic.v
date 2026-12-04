@@ -19,7 +19,7 @@ module game_logic #(
 	score
 );
 /* --- Parameters --- */
-localparam COL_BITS = 1;//$clog2(NUM_COLS);
+localparam COL_BITS = $clog2(NUM_COLS);
 localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
 localparam POS_BITS = $clog2(END_POSITION);
 localparam SPEED_BITS = POS_BITS - 1;
@@ -64,6 +64,8 @@ wire [15:0]					next_note_time;
 wire [SPEED_BITS-1:0]	next_note_speed;
 wire [COL_BITS-1:0]		next_note_col;
 
+wire [NUM_COLS-1:0] keyne;  // need to convert on/off keys to falling edges
+
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
@@ -81,16 +83,18 @@ assign next_note_speed	=	next_note_data[15+SPEED_BITS:16];
 assign next_note_col		=	next_note_data[15+SPEED_BITS+COL_BITS : 16+SPEED_BITS];
 
 /* --- FSM state declaration --- */
-localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, SCORE = 6, GAME_OVER = 7;
+localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, SWAIT1 = 4, SWAIT2 = 5, SCORE = 6, GAME_OVER = 7;
 
 /* --- FSM state updates --- */
 always @(*) begin
     case (state)
         RESET:     state_D = PLAY;
         MAIN_MENU: state_D = any_pressed ? PLAY : MAIN_MENU;
-        PLAY:      state_D = score_ens != 0 ? SCORE : next_note_rollover ? SPAWN : PLAY;
+        PLAY:      state_D = score_ens > 0 ? SCORE : next_note_rollover ? SPAWN : PLAY;
 		  SCORE:		 state_D = PLAY;
-        SPAWN:     state_D = PLAY;
+        SPAWN:     state_D = SWAIT1; // wait for ram to read out so the new timing is accurate
+		  SWAIT1:	 state_D = SWAIT2;
+		  SWAIT2:	 state_D = PLAY;
         GAME_OVER: state_D = GAME_OVER;
         default:   state_D = RESET;
     endcase
@@ -119,18 +123,20 @@ always @(posedge clock) begin
 				next_note_msec_count <= next_note_msec_count + 1'b1;
 		end
 		SPAWN: begin
-			next_note_msec_count <= 0;
-			spawn_notes[next_note_col] <= 1'b1;
-			spawn_note_speeds[(next_note_col+1)*SPEED_BITS-1 -: SPEED_BITS] <= next_note_speed;
-			if (next_note_addr < 3)
+			if (next_note_addr < 32)
 				next_note_addr <= next_note_addr + 1'b1;
 			else
 				next_note_addr <= 0;
-			end
+		end
+		SWAIT2: begin
+			next_note_msec_count <= 0;
+			spawn_notes[next_note_col] <= 1'b1;
+			spawn_note_speeds[(next_note_col+1)*SPEED_BITS-1 -: SPEED_BITS] <= next_note_speed;
+		end
 		SCORE: begin
 			spawn_notes <= 0;
 			for (i = 0; i < NUM_COLS; i = i + 1) begin
-				if (score_ens[i])
+				if (score_ens[i] && scores[(i+1)*RANK_BITS-1 -: RANK_BITS] > 0)
 					// 2x score per rank, starting at 0x10 for BAD and up to 0x40 for perfect
 					score = score + (8 << scores[(i+1)*RANK_BITS-1 -: RANK_BITS]);
 			end
@@ -161,12 +167,10 @@ note_loader note_loader (
 genvar n;
 generate
 	for (n = 0; n < NUM_COLS; n = n + 1) begin : cols
-		wire keyne;  // need to convert on/off keys to falling edges
-		
 		neg_edge_det (
 			.clock	(clock),
-			.sig		(keysn[n]),
-			.ne		(keyne)
+			.sig		(keysn[NUM_COLS-1-n]),
+			.ne		(keyne[n])
 		);
 		
 		note_column #(

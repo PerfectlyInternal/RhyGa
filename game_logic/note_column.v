@@ -65,18 +65,17 @@ assign note_pos	 =	note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
 assign note_speed  =	note_speeds[(note_idx+1)*SPEED_BITS-1 -: SPEED_BITS];
 
 /* --- FSM state declaration --- */
-localparam RESET = 0, IDLE = 1, RUN = 2, SWAIT1 = 3, SWAIT2 = 4, SPAWN = 5, SCORE = 6;
+localparam RESET = 0, IDLE = 1, RUN = 2, SPAWN = 3, SCORE = 4, SCORE2 = 5;
 
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
 		RESET:	state_D <= IDLE;
 		IDLE:		state_D <= enable ? RUN : IDLE;
-		RUN:		state_D <= key ? SCORE : spawn_note ? SWAIT1 : RUN;
-		SWAIT1:	state_D <= SWAIT2; // wait for ram to read out
-		SWAIT2:	state_D <= SPAWN;  // so that we spawn the right note
+		RUN:		state_D <= key ? SCORE : spawn_note ? SPAWN : RUN;
 		SPAWN:	state_D <= RUN;
-		SCORE:	state_D <= RUN;
+		SCORE:	state_D <= SCORE2; // hold score en for a lil longer
+		SCORE2:	state_D <= RUN;
 	endcase
 
 /* --- FSM Flip Flop --- */
@@ -121,12 +120,12 @@ always @(posedge clock) begin
 			if (n_active_notes > 0) begin
 				score_en <= 1'b1;
 				for (i = 0; i < MAX_NOTES; i = i + 1) begin
-					if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < BAD_TOLERANCE) begin
+					if (SCORE_POSITION - note_positions[(i+1)*POS_BITS-1 -: POS_BITS] < BAD_TOLERANCE) begin
 						active_notes[i] <= 1'b0;
 						n_active_notes <= n_active_notes - 1;
-						if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < PERFECT_TOLERANCE)
+						if (SCORE_POSITION - note_positions[(i+1)*POS_BITS-1 -: POS_BITS] < PERFECT_TOLERANCE)
 							score <= PERFECT;
-						else if (note_positions[(i+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION < GOOD_TOLERANCE)
+						else if (SCORE_POSITION - note_positions[(i+1)*POS_BITS-1 -: POS_BITS] < GOOD_TOLERANCE)
 							score <= GOOD;
 						else
 							score <= BAD;

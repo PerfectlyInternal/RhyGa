@@ -43,9 +43,9 @@ localparam SCORE_LINE_WIDTH	= RES_X;
 localparam SCORE_LINE_HEIGHT	= 2;
 
 // Difficulty options:
-localparam PERFECT_TOLERANCE	= 5;
-localparam GOOD_TOLERANCE		= 10;
-localparam BAD_TOLERANCE		= 25;
+localparam PERFECT_TOLERANCE	= 10;
+localparam GOOD_TOLERANCE		= 25;
+localparam BAD_TOLERANCE		= 50;
 
 // Vector widths
 localparam COL_BITS = $clog2(NUM_COLS);
@@ -56,7 +56,7 @@ localparam SCORE_BITS = 24; // 3 bytes => 6 hex displays
 
 /* --- Ports --- */
 input			CLOCK_50;
-input [0:3]	KEY; // reverse order so it's left -> right
+input [3:0]	KEY;
 input [9:0]	SW;
 
 input		AUD_ADCDAT;
@@ -150,17 +150,17 @@ hex7seg H3 (score[15:12], HEX3);
 hex7seg H4 (score[19:16], HEX4);
 hex7seg H5 (score[23:20], HEX5);
 
-//synthesizer synthesizer (
-//	.clock			(CLOCK_50),
-//	.resetn			(resetn),
-//	.AUD_ADCDAT		(AUD_ADCDAT),
-//	.AUD_BCLK		(AUD_BCLK),
-//	.AUD_ADCLRCK	(AUD_ADCLRCK),
-//	.AUD_DACLRCK	(AUD_DACLRCK),
-//	.AUD_XCK			(AUD_XCK),
-//	.AUD_DACDAT		(AUD_DACDAT),
-//	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
-//	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
-//);
+synthesizer synthesizer (
+	.clock			(CLOCK_50),
+	.resetn			(resetn),
+	.AUD_ADCDAT		(AUD_ADCDAT),
+	.AUD_BCLK		(AUD_BCLK),
+	.AUD_ADCLRCK	(AUD_ADCLRCK),
+	.AUD_DACLRCK	(AUD_DACLRCK),
+	.AUD_XCK			(AUD_XCK),
+	.AUD_DACDAT		(AUD_DACDAT),
+	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
+	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
+);
 
 endmodule
