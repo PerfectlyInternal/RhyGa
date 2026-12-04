@@ -16,7 +16,6 @@ module game_logic #(
 	note_idx,
 	note_active,
 	note_pos,
-	note_speed,
 	score
 );
 /* --- Parameters --- */
@@ -108,7 +107,6 @@ always @(posedge clock) begin
 		RESET: begin
 			score					 	<= 0;
 			spawn_notes        	<= 0;
-			spawn_note_speeds 	<= 0;
 			next_note_msec_count <= 0;
 			next_note_addr     	<= 0;
 		end

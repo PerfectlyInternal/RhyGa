@@ -88,7 +88,6 @@ always @(posedge clock) begin
 			n_active_notes <= 0;
 			score_en <= 0;
 			score <= 0;
-			note_speeds <= 0;
 		end
 		IDLE:	begin
 			score_en <= 0;
