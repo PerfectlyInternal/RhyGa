@@ -87,6 +87,7 @@ wire [IDX_BITS-1:0]	 note_idx;
 wire [POS_BITS-1:0]	 note_pos;
 wire [SPEED_BITS-1:0] note_speed;
 wire		  				 note_active;
+wire [SCORE_BITS-1:0] score;
 
 /* --- Modules --- */
 game_logic #(
@@ -101,12 +102,13 @@ game_logic #(
 ) game_logic (
 	.clock		(CLOCK_50),
 	.resetn		(resetn),
-	.keysn		(KEY),
+	.keysn		(KEY[0:3]), // reverse order so it's left -> right
 	.note_col	(note_col),
 	.note_idx	(note_idx),
 	.note_active(note_active),
 	.note_pos	(note_pos),
-	.note_speed	(note_speed)
+	.note_speed	(note_speed),
+	.score		(score)
 );
 
 display #(
@@ -140,6 +142,13 @@ display #(
 	.VGA_SYNC_N	(VGA_SYNC_N),
 	.VGA_CLK		(VGA_CLK)
 );
+
+hex7seg H0 (score[3:0],   HEX0);
+hex7seg H1 (score[7:4],   HEX1);
+hex7seg H2 (score[11:8],  HEX2);
+hex7seg H3 (score[15:12], HEX3);
+hex7seg H4 (score[19:16], HEX4);
+hex7seg H5 (score[23:20], HEX5);
 
 //synthesizer synthesizer (
 //	.clock			(CLOCK_50),

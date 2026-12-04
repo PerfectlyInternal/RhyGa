@@ -30,7 +30,6 @@ module display #(
 	note_pos,
 	note_speed,
 	LEDR,
-	HEX5, HEX4, HEX3, HEX2, HEX1, HEX0,
 	VGA_R, VGA_G, VGA_B,
 	VGA_HS, VGA_VS,
 	VGA_BLANK_N, VGA_SYNC_N,
@@ -62,7 +61,6 @@ output reg [COL_BITS-1:0]	note_col;
 output reg [IDX_BITS-1:0]	note_idx;
 
 output [6:0] LEDR;
-output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0;
 
 output [7:0] VGA_R, VGA_G, VGA_B;
 output VGA_HS, VGA_VS;

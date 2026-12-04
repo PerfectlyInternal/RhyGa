@@ -55,10 +55,10 @@ wire [(NUM_COLS*SPEED_BITS)-1:0] note_speeds;
 reg [NUM_COLS-1:0] 					spawn_notes;
 reg [(NUM_COLS*SPEED_BITS)-1:0] 	spawn_note_speeds;
 
-reg [15:0] 	next_note_msec_count;
+reg  [15:0] next_note_msec_count;
 wire 			next_note_rollover;
 
-reg [15:0]					next_note_addr;
+reg  [15:0]					next_note_addr;
 wire [31:0]					next_note_data;
 wire [15:0]					next_note_time;
 wire [SPEED_BITS-1:0]	next_note_speed;
@@ -81,7 +81,7 @@ assign next_note_speed	=	next_note_data[15+SPEED_BITS:16];
 assign next_note_col		=	next_note_data[15+SPEED_BITS+COL_BITS : 16+SPEED_BITS];
 
 /* --- FSM state declaration --- */
-localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, WAIT1 = 4, WAIT2 = 5, GAME_OVER = 6;
+localparam RESET = 0, MAIN_MENU = 1, PLAY = 2, SPAWN = 3, WAIT1 = 4, WAIT2 = 5, SCORE = 6, GAME_OVER = 7;
 
 /* --- FSM state updates --- */
 always @(*) begin

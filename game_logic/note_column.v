@@ -69,8 +69,8 @@ assign lowest_note = note_order[MAX_NOTES_BITS-1:0];
 assign lowest_note_error = note_positions[(lowest_note+1)*POS_BITS-1 -: POS_BITS] - SCORE_POSITION;
 
 assign note_active =	active_notes[note_idx];
-assign note_pos =		note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
-assign note_speed =	note_speeds[(note_idx+1)*SPEED_BITS-1 -: SPEED_BITS];
+assign note_pos	 =	note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
+assign note_speed  =	note_speeds[(note_idx+1)*SPEED_BITS-1 -: SPEED_BITS];
 
 /* --- FSM state declaration --- */
 localparam RESET = 0, IDLE = 1, RUN = 2, SWAIT1 = 3, SWAIT2 = 4, SPAWN = 5, SCORE = 6;
@@ -80,11 +80,11 @@ always @(*)
 	case (state)
 		RESET:	state_D <= IDLE;
 		IDLE:		state_D <= enable ? RUN : IDLE;
-		RUN:		state_D <= spawn_note ? SWAIT1 : RUN;
+		RUN:		state_D <= key ? SCORE : spawn_note ? SWAIT1 : RUN;
 		SWAIT1:	state_D <= SWAIT2;
 		SWAIT2:	state_D <= SPAWN;
 		SPAWN:	state_D <= RUN;
-		//SCORE:	state_D <= RUN;
+		SCORE:	state_D <= RUN;
 	endcase
 
 /* --- FSM Flip Flop --- */
@@ -99,7 +99,6 @@ integer i, j;
 always @(posedge clock) begin
 	case (state)
 		RESET: begin
-			// Reset everything
 			active_notes <= 0;
 			n_active_notes <= 0;
 			score_en <= 0;
@@ -107,7 +106,10 @@ always @(posedge clock) begin
 			note_order <= 0;
 			note_speeds <= 0;
 		end
-		IDLE:	;
+		IDLE:	begin
+			score_en <= 0;
+			score <= 0;
+		end
 		RUN: begin
 			// Is the lowest note a miss?
 			if (active_notes[lowest_note] & note_dones[lowest_note]) begin
@@ -116,6 +118,8 @@ always @(posedge clock) begin
 				active_notes[lowest_note] <= 1'b0;
 				note_order <= note_order[(MAX_NOTES*MAX_NOTES_BITS)-1:MAX_NOTES_BITS];
 				n_active_notes <= n_active_notes - 1;
+			end else begin
+				score_en <= 1'b0;
 			end
 		end
 		SPAWN: begin
@@ -142,6 +146,8 @@ always @(posedge clock) begin
 					n_active_notes <= n_active_notes - 1;
 				end else
 					score <= MISS;
+			end else begin
+				score_en <= 1'b0;
 			end
 		end
 	endcase
@@ -165,7 +171,7 @@ clock_counter #(
 	.resetn	 (resetn),
 	.enable	 (1'b1),
 	.rollover (clock_50Hz),
-	.Q			 ( ),
+	.Q			 (),
 );
 
 genvar n;
