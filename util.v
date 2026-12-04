@@ -29,18 +29,18 @@ module clock_counter #(
 	input clock;
 	input resetn;
 	input enable;
-	
+
+	output reg [bits-1:0] Q;	
 	output wire rollover = (Q == 0);
-	output reg [bits-1:0] Q;
 	
 	always @(posedge clock) begin
 		if (~resetn)
-			Q <= n;
+			Q <= 0;
 		else if (enable)
-			if (Q == 0)
-				Q <= n;
+			if (Q >= n)
+				Q <= 0;
 			else
-				Q <= Q - 1;
+				Q <= Q + 1;
 	end
 endmodule
 
