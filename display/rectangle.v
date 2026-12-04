@@ -1,15 +1,11 @@
 /* Module that draws a rectangle on screen when enabled */
 module rectangle #(
-    // specify the number of bits needed for an X (column) pixel coordinate on the VGA display
     parameter RES_X = 320,
-    // specify the number of bits needed for a Y (row) pixel coordinate on the VGA display
     parameter RES_Y = 240,
-	 // default to low color depth
 	 parameter COLOR_DEPTH = 9
 ) (
 	clock,
 	resetn,
-	enable,
 	
 	x, y,
 	w, h,
@@ -27,10 +23,11 @@ localparam nY = $clog2(RES_Y);
 /* --- Ports --- */
 input clock;
 input resetn;
-input enable;
 
-input [nX-1:0] x, w;
-input [nY-1:0] y, h;
+input [nX-1:0] x;
+input [nY  :0] y; // secret extra bit for out-of-bounds logic (allows for negative values even!)
+input [nX-1:0] w;
+input [nY-1:0] h;
 input [8:0]		color;
 
 output wire				VGA_write;
@@ -43,6 +40,7 @@ output wire done;
 /* --- Internal wires & registers --- */
 wire [nX-1:0] XC;
 wire [nY-1:0] YC;
+wire [nY:0]   yYC; // spooky extra bit like before
 
 wire done_row, done_rect;
 
@@ -52,13 +50,14 @@ reg write;
 reg [2:0] state, state_D;
 
 /* --- Wire assignments --- */
-assign VGA_write = write;
+assign yYC = y + YC;
+assign VGA_write = ~yYC[nY] & write; // dont draw out of bounds since it loops around and looks bad
 assign VGA_x = x + XC;
 assign VGA_y = y + YC;
 assign VGA_color = color;
 
-assign done_row = (XC >= w);// | (y + YC >= RES_Y);
-assign done_rect = (YC >= h);// | (y + YC >= RES_Y);
+assign done_row = (XC >= w);
+assign done_rect = (YC >= h);
 
 assign done = (state == DONE);
 
@@ -68,7 +67,7 @@ localparam IDLE = 0, START = 1, START_ROW = 2, RUN = 3, END_ROW = 4, DONE = 5;
 /* --- FSM state updates --- */
 always @(*)
 	case (state)
-		IDLE: 		state_D <= enable ? START : IDLE;
+		IDLE: 		state_D <= ~resetn ? IDLE : START;
 		START:		state_D <= START_ROW;
 		START_ROW:	state_D <= RUN;
 		RUN:			state_D <= done_row ? END_ROW : RUN;
@@ -78,7 +77,7 @@ always @(*)
 
 /* --- FSM Flip Flop --- */
 always @(posedge clock)
-	if (~resetn | ~enable)
+	if (~resetn)
 		state <= IDLE;
 	else
 		state <= state_D;

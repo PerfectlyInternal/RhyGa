@@ -20,7 +20,7 @@ module display #(
    // default color depth. Specify a color in top.v
    parameter COLOR_DEPTH = 9,
 	// Number of columns
-	parameter NUM_COLS = 2,
+	parameter NUM_COLS = 4,
 	// Maximum number of notes in column
 	parameter MAX_NOTES_COLUMN = 4
 ) (
@@ -63,7 +63,7 @@ input clock;
 input	resetn;
 
 input 			note_active;
-input [nY-1:0] note_pos;
+input [nY  :0] note_pos;
 input [nY-1:0] note_speed;
 output reg [COL_BITS-1:0] note_col;
 output reg [IDX_BITS-1:0] note_idx;
@@ -217,12 +217,10 @@ hex7seg H4 (note_pos[3:0],   HEX4);
 hex7seg H5 (note_pos[7:4],   HEX5);
 
 line #(
-	.RESOLUTION	 (RESOLUTION),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) line (
 	.clock	  (clock),
-	.resetn	  (resetn),
-	.enable	  (line_en),
+	.resetn	  (resetn & line_en),
 	.color	  (judge_color),
 	.VGA_x	  (line_x),
 	.VGA_y	  (line_y),
@@ -231,16 +229,16 @@ line #(
 	.done		  (line_done)
 );
 
-rectangle #(
+note_graphic #(
+	.RES_X	 	(RESOLUTION_X),
+	.RES_Y	 	(RESOLUTION_Y),
 	.COLOR_DEPTH (COLOR_DEPTH)
 ) note (
 	.clock		(clock),
-	.resetn		(resetn),
-	.enable		(note_en),
+	.resetn		(resetn & note_en),
 	.x				(note_x_in),
 	.y				(note_y_in),
-	.w				(60),
-	.h				(40),
+	.speed		(note_speed),
 	.color		(note_color_in),
 	.VGA_x		(note_x),
 	.VGA_y	 	(note_y),
@@ -248,24 +246,6 @@ rectangle #(
 	.VGA_write	(note_write),
 	.done		 	(note_done)
 );
-
-//note_graphic #(
-//	.RESOLUTION	 (RESOLUTION),
-//	.COLOR_DEPTH (COLOR_DEPTH)
-//) note (
-//	.clock		(clock),
-//	.resetn		(resetn),
-//	.enable		(note_en),
-//	.x				(note_x_in),
-//	.y				(note_y_in),
-//	.speed		(note_speed),
-//	.color		(note_color_in),
-//	.VGA_x		(note_x),
-//	.VGA_y	 	(note_y),
-//	.VGA_color	(note_color),
-//	.VGA_write	(note_write),
-//	.done		 	(note_done)
-//);
 
 vga_adapter #(
 	.RESOLUTION	 (RESOLUTION),

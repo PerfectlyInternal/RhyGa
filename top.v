@@ -31,9 +31,9 @@ module top(
 );
 /* --- Local parameters --- */
 // Number of columns
-localparam NUM_COLS = 2;
+localparam NUM_COLS = 4;
 // Maximum number of notes in column
-localparam MAX_NOTES_COLUMN = 2;
+localparam MAX_NOTES_COLUMN = 4;
 	
 /* --- Ports --- */
 input			CLOCK_50;
@@ -61,8 +61,7 @@ output	[6:0]	HEX5, HEX4, HEX3, HEX2, HEX1, HEX0;
 output 	[9:0] LEDR;
 
 /* --- Internal Wires --- */
-wire resetn = KEY[0];
-wire enable = SW[9];
+wire resetn = SW[0];
 
 wire [1:0] note_col;
 wire [1:0] note_idx;
@@ -113,7 +112,7 @@ display display (
 
 //keyboard keyboard (
 //	.CLOCK_50		(CLOCK_50),
-//	.reset			(~KEY[0]),
+//	.reset			(~resetn),
 //	.PS2_CLK			(PS2_CLK),
 // .PS2_DAT			(PS2_DAT),
 //	.keys_pressed	(LEDR[9])
@@ -122,7 +121,6 @@ display display (
 //synthesizer synthesizer (
 //	.clock			(CLOCK_50),
 //	.resetn			(resetn),
-//	.enable			(enable),
 //	.AUD_ADCDAT		(AUD_ADCDAT),
 //	.AUD_BCLK		(AUD_BCLK),
 //	.AUD_ADCLRCK	(AUD_ADCLRCK),

@@ -1,10 +1,10 @@
 module game_logic #(
 	// Number of columns
-	parameter NUM_COLS = 2,
+	parameter NUM_COLS = 4,
 	// Maximum number of notes in column
 	parameter MAX_NOTES_COLUMN = 4,
 	// At what point the note should be off screen
-	parameter END_POSITION = 240
+	parameter END_POSITION = 260
 ) (
 	clock,
 	resetn,
@@ -116,7 +116,7 @@ always @(posedge clock) begin
             SPAWN: begin
                 spawn_notes[next_note_col] <= 1'b1;
                 spawn_note_speeds[(next_note_col+1)*POSITION_BITS-1 -: POSITION_BITS] <= next_note_speed;
-                if (next_note_addr < 1)
+                if (next_note_addr < 3)
                     next_note_addr <= next_note_addr + 1'b1;
                 else
                     next_note_addr <= 0;
@@ -149,8 +149,8 @@ genvar n;
 generate
 	for (n = 0; n < NUM_COLS; n = n + 1) begin : cols
 		note_column #(
-			.MAX_NOTES	(MAX_NOTES_COLUMN),
-			.END_POSITION(END_POSITION)
+			.MAX_NOTES		(MAX_NOTES_COLUMN),
+			.END_POSITION	(END_POSITION)
 		) col (
 			.clock				(clock),
 			.resetn				(resetn),
