@@ -1,23 +1,20 @@
 module note_logic #(
+	parameter SPEED,
 	parameter END_POSITION
 ) (
 	clock,
 	resetn,
 	step,
-	speed,
 	done,
 	position
 );
 /* --- Local parameters --- */
 localparam POS_BITS = $clog2(END_POSITION);
-localparam SPEED_BITS = POS_BITS - 1;
 
 /* --- Ports --- */
 input clock;
 input resetn; // pull low to reset to pos 0 and not moving
 input step; // pull high to allow the note to take a step
-
-input [SPEED_BITS-1:0] speed; // how many pixels the note steps each time.
 
 output wire done; // pulled high when note reaches end
 
@@ -51,7 +48,7 @@ always @(posedge clock)
 always @(posedge clock)
 	case (state)
 		IDLE:	position <= 0;
-		RUN:  if (step) position <= position + speed;
+		RUN:  if (step) position <= position + SPEED;
 		DONE:	position <= 0;
 	endcase
 endmodule

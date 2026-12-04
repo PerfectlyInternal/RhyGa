@@ -66,10 +66,10 @@ output VGA_BLANK_N, VGA_SYNC_N;
 output VGA_CLK;
 
 /* --- Internal wires & registers --- */
-wire [X_BITS-1:0]			line_x, note_x, note_x_in;
-wire [Y_BITS-1:0]			line_y, note_y, note_y_in;
-wire [COLOR_DEPTH-1:0]	line_color, note_color, note_color_in;
-wire							line_write, note_write;
+wire [X_BITS-1:0]			clear_x, line_x, note_x, note_x_in;
+wire [Y_BITS-1:0]			clear_y, line_y, note_y, note_y_in;
+wire [COLOR_DEPTH-1:0]	clear_color, line_color, note_color, note_color_in;
+wire							clear_write, line_write, note_write;
 
 reg  [X_BITS-1:0]			MUX_x;
 reg  [Y_BITS-1:0]			MUX_y;
@@ -223,6 +223,7 @@ note_graphic #(
 	.RES_Y	 	 (RES_Y),
 	.COLOR_DEPTH (COLOR_DEPTH),
 	.BG_COLOR	 (BG_COLOR),
+	.SPEED		 (NOTE_SPEED),
 	.WIDTH		 (NOTE_WIDTH),
 	.HEIGHT		 (NOTE_HEIGHT)
 ) note (
@@ -230,7 +231,6 @@ note_graphic #(
 	.resetn		(resetn & note_en),
 	.x				(note_x_in),
 	.y				(note_y_in),
-	.speed		(NOTE_SPEED),
 	.color		(note_color_in),
 	.VGA_x		(note_x),
 	.VGA_y	 	(note_y),

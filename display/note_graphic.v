@@ -3,12 +3,12 @@ module note_graphic #(
 	 parameter RES_X, RES_Y,
 	 parameter COLOR_DEPTH,
     parameter BG_COLOR,
+	 parameter SPEED,
 	 parameter WIDTH, HEIGHT
 ) (
 	clock,
 	resetn,
 	x, y,
-	speed,
 	color,
 	VGA_x, VGA_y,
 	VGA_color,
@@ -18,7 +18,6 @@ module note_graphic #(
 /* --- Local parameters --- */
 localparam X_BITS = $clog2(RES_X);
 localparam Y_BITS = $clog2(RES_Y) + 1;
-localparam SPEED_BITS = Y_BITS - 1;
 
 /* --- Ports --- */
 input clock;
@@ -26,7 +25,6 @@ input resetn;
 
 input [X_BITS-1:0] x;
 input [Y_BITS-1:0] y; // represents the *bottom* of the note, unlike how rectangles do it.
-input [SPEED_BITS-1:0] speed;
 input [COLOR_DEPTH-1:0] color;
 
 output wire [X_BITS-1:0] VGA_x;
@@ -56,9 +54,7 @@ localparam IDLE = 0, ERASE = 1, START = 2, DRAW = 3, DONE = 4;
 always @(*)
 	case (state)
 		IDLE: begin
-			if (speed == 0)
-				state_D = DONE;
-			else if (y >= HEIGHT + speed)
+			if (y >= HEIGHT + SPEED)
 				state_D = ERASE;
 			else
 				state_D = START;
@@ -79,11 +75,11 @@ always @(posedge clock)
 /* --- FSM output updates --- */
 always @(*)
 	case (state)
-		IDLE:  begin rect_enable <= 0; draw_color <= BG_COLOR; draw_y <= y - HEIGHT - speed; end
-		ERASE: begin rect_enable <= 1; draw_color <= BG_COLOR; draw_y <= y - HEIGHT - speed; end // Erase trailing pixels
-		START: begin rect_enable <= 0; draw_color <= color;	 draw_y <= y - speed; end
-		DRAW:	 begin rect_enable <= 1; draw_color <= color;	 draw_y <= y - speed; end // Draw leading pixels
-		DONE:	 begin rect_enable <= 0; draw_color <= color;	 draw_y <= y - speed; end
+		IDLE:  begin rect_enable <= 0; draw_color <= BG_COLOR; draw_y <= y - HEIGHT - SPEED; end
+		ERASE: begin rect_enable <= 1; draw_color <= BG_COLOR; draw_y <= y - HEIGHT - SPEED; end // Erase trailing pixels
+		START: begin rect_enable <= 0; draw_color <= color;	 draw_y <= y - SPEED; end
+		DRAW:	 begin rect_enable <= 1; draw_color <= color;	 draw_y <= y - SPEED; end // Draw leading pixels
+		DONE:	 begin rect_enable <= 0; draw_color <= color;	 draw_y <= y - SPEED; end
 	endcase
 
 /* --- Modules --- */
@@ -97,7 +93,7 @@ rectangle #(
 	.x				(x),
 	.y				(draw_y),
 	.w				(WIDTH),
-	.h				(speed),
+	.h				(SPEED),
 	.color		(draw_color),
 	.VGA_x		(VGA_x),
 	.VGA_y		(VGA_y),

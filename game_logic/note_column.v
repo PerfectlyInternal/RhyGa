@@ -153,12 +153,12 @@ genvar n;
 generate
 	for (n = 0; n < MAX_NOTES; n = n + 1) begin : notes		
 		note_logic #(
+			.SPEED			(NOTE_SPEED),
 			.END_POSITION	(END_POSITION)
 		) note (
 			.clock	(clock),
 			.resetn	(resetn & active_notes[n]),
 			.step		(clock_50Hz),
-			.speed	(NOTE_SPEED),
 			.done		(note_dones[n]),
 			.position(note_positions[(n+1)*POS_BITS-1 -: POS_BITS])
 		);
