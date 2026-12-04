@@ -31,15 +31,14 @@ localparam COLOR_DEPTH = 9;
 localparam BG_COLOR = 9'b001001001;
 
 // Game logic configuration:
-localparam NUM_COLS 				= 4; // Number of columns
-localparam MAX_NOTES_COLUMN	= 4; // Maximum number of notes in column
+localparam NUM_COLS 				= 4;   // Number of columns
+localparam MAX_NOTES_COLUMN	= 4;   // Maximum number of notes in column
 localparam SCORE_POSITION		= 220; // Where the scoring line sits
-localparam END_POSITION			= 270; // Where notes are considered off-screen and therefore misses
+localparam END_POSITION			= 275; // Where notes are considered off-screen and therefore misses
 
 // GUI element sizing:
 localparam NOTE_WIDTH	= 60;
 localparam NOTE_HEIGHT	= 30;
-
 localparam SCORE_LINE_WIDTH	= RES_X;
 localparam SCORE_LINE_HEIGHT	= 2;
 
@@ -47,6 +46,13 @@ localparam SCORE_LINE_HEIGHT	= 2;
 localparam PERFECT_TOLERANCE	= 5;
 localparam GOOD_TOLERANCE		= 10;
 localparam BAD_TOLERANCE		= 25;
+
+// Vector widths
+localparam COL_BITS = $clog2(NUM_COLS);
+localparam IDX_BITS = $clog2(MAX_NOTES_COLUMN);
+localparam POS_BITS = $clog2(END_POSITION);
+localparam SPEED_BITS = POS_BITS - 1;
+localparam SCORE_BITS = 24; // 3 bytes => 6 hex displays
 
 /* --- Ports --- */
 input			CLOCK_50;
@@ -76,11 +82,11 @@ output 	[9:0] LEDR;
 /* --- Internal Wires --- */
 wire resetn = SW[0];
 
-wire [1:0] note_col;
-wire [1:0] note_idx;
-wire		  note_active;
-wire [8:0] note_pos;
-wire [8:0] note_speed;
+wire [COL_BITS-1:0]	 note_col;
+wire [IDX_BITS-1:0]	 note_idx;
+wire [POS_BITS-1:0]	 note_pos;
+wire [SPEED_BITS-1:0] note_speed;
+wire		  				 note_active;
 
 /* --- Modules --- */
 game_logic #(
@@ -88,13 +94,14 @@ game_logic #(
 	.MAX_NOTES_COLUMN	 (MAX_NOTES_COLUMN),
 	.SCORE_POSITION	 (SCORE_POSITION),
 	.END_POSITION		 (END_POSITION),
+	.SCORE_BITS			 (SCORE_BITS),
 	.PERFECT_TOLERANCE (PERFECT_TOLERANCE),
 	.GOOD_TOLERANCE	 (GOOD_TOLERANCE),
 	.BAD_TOLERANCE		 (BAD_TOLERANCE)
 ) game_logic (
 	.clock		(CLOCK_50),
 	.resetn		(resetn),
-	.keys			(KEY),
+	.keysn		(KEY),
 	.note_col	(note_col),
 	.note_idx	(note_idx),
 	.note_active(note_active),
@@ -124,12 +131,6 @@ display #(
 	.note_pos	(note_pos),
 	.note_speed	(note_speed),
 	.LEDR			(LEDR[6:0]),
-	.HEX5			(HEX5),
-	.HEX4			(HEX4),
-	.HEX3			(HEX3),
-	.HEX2			(HEX2),
-	.HEX1			(HEX1),
-	.HEX0			(HEX0),
 	.VGA_R		(VGA_R),
 	.VGA_G		(VGA_G),
 	.VGA_B		(VGA_B),
@@ -139,14 +140,6 @@ display #(
 	.VGA_SYNC_N	(VGA_SYNC_N),
 	.VGA_CLK		(VGA_CLK)
 );
-
-//keyboard keyboard (
-//	.CLOCK_50		(CLOCK_50),
-//	.reset			(~resetn),
-//	.PS2_CLK			(PS2_CLK),
-// .PS2_DAT			(PS2_DAT),
-//	.keys_pressed	(LEDR[9])
-//);
 
 //synthesizer synthesizer (
 //	.clock			(CLOCK_50),
@@ -160,5 +153,15 @@ display #(
 //	.FPGA_I2C_SDAT	(FPGA_I2C_SDAT),
 //	.FPGA_I2C_SCLK	(FPGA_I2C_SCLK)
 //);
+
+/*
+keyboard keyboard (
+	.CLOCK_50		(CLOCK_50),
+	.reset			(~resetn),
+	.PS2_CLK			(PS2_CLK),
+ .PS2_DAT			(PS2_DAT),
+	.keys_pressed	(LEDR[9])
+);
+*/
 
 endmodule

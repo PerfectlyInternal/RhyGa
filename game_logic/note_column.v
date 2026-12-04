@@ -5,7 +5,7 @@ module note_column #(
 	parameter PERFECT_TOLERANCE,
 	parameter GOOD_TOLERANCE,
 	parameter BAD_TOLERANCE,
-	parameter SCORE_BITS,
+	parameter RANK_BITS,
 	parameter MISS, BAD, GOOD, PERFECT
 ) (
 	clock,
@@ -43,7 +43,7 @@ output [POS_BITS-1:0] note_pos;
 output [SPEED_BITS-1:0] note_speed;
 
 output reg score_en; // pulled high when there is a score to be added
-output reg [SCORE_BITS-1:0] score; // outputs the scoring state
+output reg [RANK_BITS-1:0] score; // outputs the scoring state
 
 /* --- Internal wires & registers --- */
 wire clock_50Hz;
@@ -56,7 +56,7 @@ wire [POS_BITS-1:0] lowest_note_error;
 wire [MAX_NOTES*POS_BITS-1:0] note_positions;
 wire [MAX_NOTES-1:0] note_dones;
 
-reg [MAX_NOTES*POS_BITS-1:0] note_speeds;
+reg [MAX_NOTES*SPEED_BITS-1:0] note_speeds;
 
 reg [MAX_NOTES_BITS-1:0]	n_active_notes;
 reg [MAX_NOTES-1:0] 			active_notes;
@@ -70,7 +70,7 @@ assign lowest_note_error = note_positions[(lowest_note+1)*POS_BITS-1 -: POS_BITS
 
 assign note_active =	active_notes[note_idx];
 assign note_pos =		note_positions[(note_idx+1)*POS_BITS-1 -: POS_BITS];
-assign note_speed =	note_speeds[(note_idx+1)*POS_BITS-1 -: POS_BITS];
+assign note_speed =	note_speeds[(note_idx+1)*SPEED_BITS-1 -: SPEED_BITS];
 
 /* --- FSM state declaration --- */
 localparam RESET = 0, IDLE = 1, RUN = 2, SWAIT1 = 3, SWAIT2 = 4, SPAWN = 5, SCORE = 6;
@@ -125,7 +125,6 @@ always @(posedge clock) begin
 			note_order[((n_active_notes+1)*MAX_NOTES_BITS)-1 -: MAX_NOTES_BITS] <= first_inactive_note;
 			n_active_notes <= n_active_notes + 1'b1;
 		end
-		/*
 		SCORE: begin
 			// Did the player score any notes?
 			if (n_active_notes > 0) begin
@@ -145,7 +144,6 @@ always @(posedge clock) begin
 					score <= MISS;
 			end
 		end
-		*/
 	endcase
 end
 

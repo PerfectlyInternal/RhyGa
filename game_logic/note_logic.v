@@ -17,7 +17,7 @@ input clock;
 input resetn; // pull low to reset to pos 0 and not moving
 input step; // pull high to allow the note to take a step
 
-input [SPEED_BITS-1:0] speed; // how many pixels the note steps each time. subtract an extra bit cuz its the magic oob bit from before
+input [SPEED_BITS-1:0] speed; // how many pixels the note steps each time.
 
 output wire done; // pulled high when note reaches end
 

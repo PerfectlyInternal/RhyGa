@@ -1,3 +1,20 @@
+module neg_edge_det (
+	clock,
+	sig,
+	ne
+);
+	input clock, sig;
+	output ne;
+	
+	reg sig_dly;
+	
+	always@(posedge clock) begin
+		sig_dly <= sig;
+	end
+	
+	assign ne = ~sig & sig_dly;
+endmodule
+
 module prio_encoder #(
 	parameter in_bits = 8
 ) (
